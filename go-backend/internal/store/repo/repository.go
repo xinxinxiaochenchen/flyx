@@ -257,6 +257,7 @@ func autoMigrateModels(db *gorm.DB) error {
 		&model.ServiceMonitorResult{},
 		&model.TunnelQuality{},
 		&model.NodeKernel{},
+		&model.SavedRealitySNI{},
 		&model.NodeInbound{},
 		&model.NodePortMux{},
 		&model.NodeInboundCounter{},

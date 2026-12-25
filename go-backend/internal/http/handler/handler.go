@@ -307,6 +307,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/kernel/versions", h.kernelVersions)
 	mux.HandleFunc("/api/v1/kernel/control", h.kernelControl)
 	mux.HandleFunc("/api/v1/kernel/logs", h.kernelLogs)
+	mux.HandleFunc("/api/v1/inbound/reality-sni", h.inboundRealitySNI)
 	mux.HandleFunc("/api/v1/inbound/list", h.inboundList)
 	mux.HandleFunc("/api/v1/inbound/create", h.inboundCreate)
 	mux.HandleFunc("/api/v1/inbound/update", h.inboundUpdate)

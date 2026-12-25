@@ -151,6 +151,7 @@ export async function demoLatestVersion(): Promise<string | null> {
 }
 
 let lastNotice = 0;
+const demoRealitySNIs = new Set<string>();
 
 async function answer(config: InternalAxiosRequestConfig) {
   fixtures ??= await loadFixtures();
@@ -169,6 +170,20 @@ async function answer(config: InternalAxiosRequestConfig) {
   const write = isWrite(last);
   const delta = Math.max(0, Date.now() - fixtures.recordedAt);
   const role = getDemoRole();
+
+  if (bare === "inbound/reality-sni") {
+    const { action, domain } = JSON.parse(key);
+
+    if (action === "save") demoRealitySNIs.add(domain);
+    if (action === "remove") demoRealitySNIs.delete(domain);
+
+    return {
+      code: 0,
+      msg: "",
+      data: [...demoRealitySNIs].sort(),
+      ts: Date.now(),
+    };
+  }
 
   if (bare === "tunnel/entry-failover/get") {
     return { code: 0, msg: "", data: { enabled: false }, ts: Date.now() };

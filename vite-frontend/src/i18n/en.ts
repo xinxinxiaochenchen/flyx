@@ -3,6 +3,17 @@
  * Supports `{var}` placeholder interpolation via `t(key, vars)`.
  */
 export const EN_DICT: Record<string, string> = {
+  "伪装域名 (SNI)": "Camouflage domain (SNI)",
+  "请选择支持 TLS 1.3 的网站": "Choose a site that supports TLS 1.3",
+  "目标地址 (dest)": "Destination (dest)",
+  "留空使用伪装域名的 443 端口": "Defaults to the SNI host on port 443",
+  保存域名: "Save domain",
+  常用域名: "Saved domains",
+  "移除常用域名 {domain}": "Remove saved domain {domain}",
+  读取常用域名失败: "Could not load saved domains",
+  更新常用域名失败: "Could not update saved domains",
+  "请填写有效域名，不含协议、端口或路径":
+    "Enter a domain without a scheme, port or path",
   一键接入: "Quick enroll",
   服务器名称: "Server name",
   "例如 香港 01": "e.g. Hong Kong 01",

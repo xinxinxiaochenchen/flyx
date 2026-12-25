@@ -18,6 +18,14 @@ type NodeKernel struct {
 
 func (NodeKernel) TableName() string { return "node_kernel" }
 
+// SavedRealitySNI belongs to a panel account, independent of nodes and inbounds.
+type SavedRealitySNI struct {
+	UserID int64  `gorm:"primaryKey;autoIncrement:false"`
+	Domain string `gorm:"primaryKey;size:253"`
+}
+
+func (SavedRealitySNI) TableName() string { return "saved_reality_sni" }
+
 // NodeInbound is one listening proxy service served by a NodeKernel. The
 // protocol specific parts are stored as JSON text (see internal/kernel).
 type NodeInbound struct {

@@ -32,6 +32,7 @@ import {
   vlessEncAllowed,
 } from "./presets";
 import { DROP_NOTICE, savedDespiteDrop } from "./save-recovery";
+import { RealityDomains } from "./reality-domains";
 import { OutboundIPSelect } from "./outbound-ip-select";
 
 import { createInbound, updateInbound } from "@/api";
@@ -613,6 +614,24 @@ export function InboundFormModal({
                     不加密，流量和密码都是明文，适合内网或经加密线路中转后使用
                   </p>
                 )}
+                {isOpen && form.securityType === "reality" && (
+                  <RealityDomains
+                    dest={form.realityDest}
+                    sni={form.sni}
+                    onDestChange={(value) => set("realityDest", value)}
+                    onSniChange={(sni) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        sni,
+                        // The server expands a blank destination on save.
+                        realityDest:
+                          prev.realityDest === prev.sni.trim() + ":443"
+                            ? ""
+                            : prev.realityDest,
+                      }))
+                    }
+                  />
+                )}
                 {form.securityType === "tls" && (
                   <div className="space-y-3 rounded-lg border border-divider p-3">
                     <p className="text-sm font-medium">TLS</p>
@@ -1183,23 +1202,6 @@ export function InboundFormModal({
                     {form.securityType === "reality" && (
                       <div className="space-y-3 rounded-lg border border-divider p-3">
                         <p className="text-sm font-medium">Reality</p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <Input
-                            description="客户端使用的 SNI，需是支持 TLS1.3 的大站"
-                            label="伪装域名"
-                            value={form.sni}
-                            variant="bordered"
-                            onChange={(e) => set("sni", e.target.value)}
-                          />
-                          <Input
-                            description="留空则为 伪装域名:443"
-                            label="目标地址 (dest)"
-                            placeholder="www.example.com:443"
-                            value={form.realityDest}
-                            variant="bordered"
-                            onChange={(e) => set("realityDest", e.target.value)}
-                          />
-                        </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <Input
                             label="私钥"

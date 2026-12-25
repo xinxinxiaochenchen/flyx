@@ -193,6 +193,9 @@ func (r *Repository) DeleteUserCascade(id int64) error {
 		if err := tx.Model(&model.Subscription{}).Where("user_id = ?", id).Update("user_id", 0).Error; err != nil {
 			return err
 		}
+		if err := tx.Where("user_id = ?", id).Delete(&model.SavedRealitySNI{}).Error; err != nil {
+			return err
+		}
 		return tx.Where("id = ?", id).Delete(&model.User{}).Error
 	})
 }

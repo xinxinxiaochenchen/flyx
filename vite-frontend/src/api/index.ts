@@ -878,6 +878,10 @@ export const getNodePortMuxList = () =>
   Network.post<NodePortMuxApiData[]>("/node/port-mux/list");
 export const saveNodePortMux = (data: NodePortMuxSavePayload) =>
   Network.post<NodePortMuxApiData>("/node/port-mux/save", data);
+export const realitySNIs = (
+  request: { action: "list" } | { action: "save" | "remove"; domain: string },
+) => Network.post<string[]>("/inbound/reality-sni", request);
+
 export const getInboundList = () =>
   Network.post<InboundApiItem[]>("/inbound/list");
 export const createInbound = (data: InboundMutationPayload) =>

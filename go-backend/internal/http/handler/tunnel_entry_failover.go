@@ -21,7 +21,6 @@ const entryFailoverInterval = 30 * time.Second
 const entryFailoverConfirmations = 2
 
 var cloudflareEntryID = regexp.MustCompile(`^[0-9a-f]{32}$`)
-var entryDNSLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 type entryFailoverProbe struct {
 	NodeID    int64  `json:"nodeId"`
@@ -47,21 +46,6 @@ type entryFailoverRequest struct {
 	ZoneID   string `json:"zoneId"`
 	APIToken string `json:"apiToken"`
 	Port     int    `json:"port"`
-}
-
-func validEntryDomain(domain string) bool {
-	if len(domain) > 253 || !strings.Contains(domain, ".") {
-		return false
-	}
-	if _, err := netip.ParseAddr(domain); err == nil {
-		return false
-	}
-	for _, label := range strings.Split(domain, ".") {
-		if !entryDNSLabel.MatchString(label) {
-			return false
-		}
-	}
-	return true
 }
 
 func (h *Handler) entryFailoverCandidates(tunnelID int64, port int) ([]entryFailoverProbe, error) {
@@ -158,7 +142,7 @@ func (h *Handler) tunnelEntryFailoverSave(w http.ResponseWriter, r *http.Request
 
 	domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(req.Domain)), ".")
 	zoneID := strings.ToLower(strings.TrimSpace(req.ZoneID))
-	if !validEntryDomain(domain) || !cloudflareEntryID.MatchString(zoneID) || req.Port < 1 || req.Port > 65535 {
+	if !validDNSHostname(domain) || !cloudflareEntryID.MatchString(zoneID) || req.Port < 1 || req.Port > 65535 {
 		response.WriteJSON(w, response.ErrDefault("请检查入口域名、Cloudflare Zone ID 和 TCP 探测端口"))
 		return
 	}
