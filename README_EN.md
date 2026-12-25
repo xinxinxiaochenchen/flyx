@@ -87,7 +87,7 @@ Select `1. Install Panel`, then visit `http://<SERVER_IP>:6366`:
 
 ### 2. Connect Servers (Node Agent)
 
-**Quick enrollment in this fork**. Build the frontend and backend from this branch. Under **Servers → Quick enroll**, enter the server name and click **Generate and copy command**. Run the wget command as root on the target Linux host. The installer detects public IPv4 and IPv6 addresses and registers the server under your chosen name. Each command is valid for one server for one hour. The upstream installer above installs the official build without this extension.
+**Quick enrollment in this fork**. Build the frontend and backend from this branch. Under **Servers → Quick enroll**, enter the server name and click **Generate and copy command**. Run the wget command as root on the target Linux host. The installer detects public IPv4 and IPv6 addresses and registers the server under your chosen name. It installs nftables if missing and checks access to the packet filter. Each command is valid for one server for one hour. The upstream installer above installs the official build without this extension.
 
 Open **Servers → New Server** in the panel and run the generated install command on your target Linux server (supports both `systemd` and Docker container deployment).
 

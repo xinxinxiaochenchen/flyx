@@ -113,6 +113,10 @@ func TestEnrollment(t *testing.T) {
 	t.Setenv("FLYX_ENROLL_LOCAL", "1")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, base+"install.sh", nil))
+	script := w.Body.String()
+	if !strings.Contains(script, "\nensure_nftables\n") || !strings.Contains(script, "nft list tables") {
+		t.Fatal("enrollment must install and probe nftables")
+	}
 	if strings.Contains(w.Body.String(), "curl") || !strings.Contains(w.Body.String(), "--post-file") || !strings.Contains(w.Body.String(), "https://panel.example.org/downloads/3.12.2/agent-") || strings.Contains(w.Body.String(), code) {
 		t.Fatal("local agent script")
 	}

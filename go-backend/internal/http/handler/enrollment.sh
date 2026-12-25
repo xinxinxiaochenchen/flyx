@@ -1,4 +1,42 @@
 #!/bin/sh
+# POSIX sh, shared by the two standalone installers. Only install the CLI;
+# starting nftables.service can replace the host's existing firewall rules.
+ensure_nftables() (
+  # Do not give package scripts the agent's private working directory or umask.
+  set +e
+  cd / || exit 0
+  umask 022
+  if ! command -v nft >/dev/null 2>&1; then
+    echo '正在安装 nftables，用于节点流量统计…'
+    if command -v apt-get >/dev/null 2>&1; then
+      export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
+      apt-get -o Acquire::Retries=1 update || echo '软件源更新失败，尝试使用已有索引。' >&2
+      apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends --no-remove nftables
+    elif command -v apk >/dev/null 2>&1; then
+      apk add --no-cache nftables
+    elif command -v zypper >/dev/null 2>&1; then
+      zypper --non-interactive install --no-recommends nftables
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf install -y nftables
+    elif command -v yum >/dev/null 2>&1; then
+      yum install -y nftables
+    elif command -v pacman >/dev/null 2>&1; then
+      pacman -S --needed --noconfirm nftables
+    elif command -v xbps-install >/dev/null 2>&1; then
+      xbps-install -Sy nftables
+    elif command -v emerge >/dev/null 2>&1; then
+      emerge --ask=n net-firewall/nftables
+    fi
+  fi
+  if ! command -v nft >/dev/null 2>&1; then
+    echo '警告：未能安装 nftables，节点无法统计流量或执行流量限额，请手动安装。' >&2
+  elif ! nft list tables >/dev/null 2>&1; then
+    echo '警告：已安装 nftables，但无法读取规则表。请检查内核支持和 NET_ADMIN 权限。' >&2
+  else
+    echo 'nftables 已就绪。'
+  fi
+) </dev/null
+
 # Never begin installation if the script download stops partway through.
 main() {
 set -eu
@@ -69,6 +107,7 @@ wget -T 30 -O .enrolling/reply --post-file=.enrolling/request \
 secret=$(cat .enrolling/reply)
 case "$secret" in ''|*[!a-f0-9]*) die '节点凭据无效';; esac
 [ "${#secret}" = 32 ] || die '节点凭据长度错误'
+ensure_nftables
 printf '{"addr":"%s","secret":"%s"}\n' "$host" "$secret" > .enrolling/config
 [ -e gost.json ] || echo '{}' > gost.json
 mv .enrolling/config config.json

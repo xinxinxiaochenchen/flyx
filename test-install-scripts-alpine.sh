@@ -64,6 +64,7 @@ chmod +x "$TEST_DIR/install.sh"
 cp "$TEST_DIR/install.sh" "$TEST_DIR/manage.sh"
 PROXY_ENABLED=false "$TEST_DIR/install.sh" -a http://127.0.0.1:9 -s alpine-test
 
+nft --version
 rc-service flyx-agent status
 test -L /etc/runlevels/default/flyx-agent
 test "$(cat "$TEST_DIR/working-directory")" = "$TEST_DIR/flyx-agent"

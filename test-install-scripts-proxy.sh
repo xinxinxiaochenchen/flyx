@@ -3,6 +3,8 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
+sh "$ROOT_DIR/test-install-nftables.sh"
+
 fail() {
   echo "FAIL: $1" >&2
   exit 1
@@ -26,6 +28,7 @@ load_script_without_main() {
   sed '/^# 执行主函数$/,$d' "$script_path" > "$temp_file"
   VERSION="v-test"
   source "$temp_file"
+  ensure_nftables() { :; }
   rm -f "$temp_file"
 }
 
