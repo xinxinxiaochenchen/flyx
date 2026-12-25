@@ -25,7 +25,7 @@ func (h *Handler) StartBackgroundJobs() {
 	h.jobsCancel = cancel
 	h.jobsCtx = ctx
 	h.jobsStarted = true
-	h.jobsWG.Add(16)
+	h.jobsWG.Add(17)
 	h.jobsMu.Unlock()
 
 	go h.runDailyMaintenanceLoop(ctx)
@@ -37,6 +37,7 @@ func (h *Handler) StartBackgroundJobs() {
 	go h.runNftablesTrafficCollectLoop(ctx)
 	go h.runFederationCleanupRetryLoop(ctx)
 	go h.runKernelStatusLoop(ctx)
+	go h.runInboundQuotaLoop(ctx)
 	go h.runReachProbeLoop(ctx)
 	go h.runNotifyLoop(ctx)
 	go h.runSubscriptionLoop(ctx)

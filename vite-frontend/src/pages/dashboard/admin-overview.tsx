@@ -35,6 +35,11 @@ import {
 import { AnimatedPage } from "@/components/animated-page";
 import { PageLoadingState } from "@/components/page-state";
 import { probePoints } from "@/components/latency-cell";
+import {
+  type TrafficPeriod,
+  TrafficSummary,
+  withPeriod,
+} from "@/pages/inbound/traffic";
 import { TrafficHistoryChart } from "@/components/traffic-history-chart";
 import {
   markPageCached,
@@ -293,6 +298,7 @@ const PAGE = "admin-overview";
 export function AdminOverview() {
   const navigate = useNavigate();
   const { locale, isEn, t } = useI18n();
+  const [period, setPeriod] = useState<TrafficPeriod>("total");
   const [loading, setLoading] = useState(() => !pageCached(PAGE));
   const [refreshing, setRefreshing] = useState(false);
   const [nodes, setNodes] = useCachedState<NodeApiItem[]>(PAGE, "nodes", []);
@@ -366,7 +372,8 @@ export function AdminOverview() {
     i.enabled &&
     !kernelDown(i) &&
     Boolean(i.probe && !i.probe.skipped && !i.probe.ok);
-  const badInbound = (i: InboundApiItem) => kernelDown(i) || probeDown(i);
+  const badInbound = (i: InboundApiItem) =>
+    i.traffic?.overQuota || kernelDown(i) || probeDown(i);
   const enabledInbounds = inbounds.filter((i) => i.enabled);
   const runningInbounds = enabledInbounds.filter((i) => !badInbound(i));
   const relaysUp = relays.filter(
@@ -426,6 +433,15 @@ export function AdminOverview() {
     }
   }
   for (const i of inbounds) {
+    if (i.enabled && i.traffic?.overQuota) {
+      issues.push({
+        kind: "inbound",
+        level: "warning",
+        name: i.name,
+        detail: t("流量已用完"),
+      });
+      continue;
+    }
     if (kernelDown(i) && i.kernelStatus !== "error") {
       issues.push({
         kind: "inbound",
@@ -485,13 +501,16 @@ export function AdminOverview() {
     .filter((g) => g.items.length > 0)
     .sort((a, b) => (a.level === b.level ? 0 : a.level === "danger" ? -1 : 1));
 
-  const up = inbounds.reduce((acc, i) => acc + i.uploadBytes, 0);
-  const down = inbounds.reduce((acc, i) => acc + i.downloadBytes, 0);
+  const usage = inbounds
+    .filter((i) => !i.external)
+    .map((i) => withPeriod(i, period));
+  const up = usage.reduce((acc, i) => acc + i.uploadBytes, 0);
+  const down = usage.reduce((acc, i) => acc + i.downloadBytes, 0);
   const serverMonthBytes = Object.values(monthTraffic).reduce(
     (acc, pair) => acc + (pair?.[0] ?? 0) + (pair?.[1] ?? 0),
     0,
   );
-  const top = [...inbounds]
+  const top = usage
     .filter((i) => !i.external && i.uploadBytes + i.downloadBytes > 0)
     .sort(
       (a, b) =>
@@ -990,7 +1009,14 @@ export function AdminOverview() {
               </div>
               <div className="rounded-xl border border-[var(--lg-border-hairline)] bg-white/55 px-3.5 py-2.5 shadow-[inset_0_1px_0_var(--lg-highlight)] dark:bg-white/[0.04]">
                 <div className="text-[11px] text-default-500">
-                  {t("节点累计流量")}
+                  {t(
+                    {
+                      day: "节点今日流量",
+                      week: "节点本周流量",
+                      month: "节点本月流量",
+                      total: "节点累计流量",
+                    }[period],
+                  )}
                 </div>
                 <div className="mt-0.5 text-base font-semibold tabular-nums text-foreground">
                   {formatTraffic(up + down)}
@@ -1009,6 +1035,14 @@ export function AdminOverview() {
               />
             </div>
 
+            <div className="mb-3">
+              <h4 className="mb-2 text-xs font-medium">{t("节点流量")}</h4>
+              <TrafficSummary
+                items={inbounds}
+                period={period}
+                onChange={setPeriod}
+              />
+            </div>
             {top.length === 0 ? (
               <p className="py-3 text-center text-xs text-default-400">
                 {t("还没有流量数据（导入的节点不统计流量）")}

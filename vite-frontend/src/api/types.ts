@@ -758,6 +758,11 @@ export interface NodeRoute {
   points: NodeRoutePoint[];
 }
 
+export interface InboundUsage {
+  uploadBytes: number;
+  downloadBytes: number;
+}
+
 export interface InboundApiItem {
   /** Local egress address family, independent of the inbound listener. */
   outboundIpStrategy?:
@@ -799,6 +804,19 @@ export interface InboundApiItem {
   remark: string;
   relayOnly: boolean;
   relayCount: number;
+  traffic?: {
+    limitBytes: number;
+    cycleBytes: number;
+    monthlyDay: number;
+    nextResetDate: string;
+    overQuota: boolean;
+    meterUnavailable: boolean;
+    pending: boolean;
+    day: InboundUsage;
+    week: InboundUsage;
+    month: InboundUsage;
+    total: InboundUsage;
+  };
   blockCnSource: boolean;
   acceptProxyProtocol: boolean;
   relayWhitelist: boolean;
@@ -850,6 +868,7 @@ export interface InboundMutationPayload {
   sharePort?: number;
   remark: string;
   relayOnly: boolean;
+  trafficPlan?: { limitBytes: number; monthlyDay: number; resetDate: string };
   blockCnSource: boolean;
   acceptProxyProtocol: boolean;
   relayWhitelist: boolean;

@@ -29,6 +29,8 @@ func (SavedRealitySNI) TableName() string { return "saved_reality_sni" }
 // NodeInbound is one listening proxy service served by a NodeKernel. The
 // protocol specific parts are stored as JSON text (see internal/kernel).
 type NodeInbound struct {
+	InboundTraffic   `gorm:"embedded"`
+	QuotaPending     int64    `gorm:"not null;default:0"`
 	SubscriptionRate *float64 `gorm:"column:subscription_rate"`
 	ID               int64    `gorm:"primaryKey;autoIncrement"`
 	KernelID         int64    `gorm:"column:kernel_id;not null;index"`

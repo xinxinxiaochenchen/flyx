@@ -36,6 +36,7 @@ import { RealityDomains } from "./reality-domains";
 import { OutboundIPSelect } from "./outbound-ip-select";
 
 import { createInbound, updateInbound } from "@/api";
+import { formatTraffic, GIB } from "@/utils/traffic";
 import { useI18n } from "@/i18n";
 import { Button } from "@/shadcn-bridge/heroui/button";
 import { Input, Textarea } from "@/shadcn-bridge/heroui/input";
@@ -158,6 +159,9 @@ export function InboundFormModal({
   const [showAllPresets, setShowAllPresets] = useState(false);
   const isEdit = Boolean(initial.id);
   const selectedNode = nodes.find((node) => String(node.id) === form.nodeId);
+  const usage = inbounds.find((i) => i.id === form.id)?.traffic;
+  const meterError = selectedNode?.nftError || usage?.meterUnavailable;
+  const limitBytes = Math.round(Number(form.limitGB) * GIB);
   const selectedNodePortRange = String(selectedNode?.port ?? "").trim();
   const enteredPort = form.port.trim() ? Number(form.port) : NaN;
   const portOutsideServerRange =
@@ -308,6 +312,21 @@ export function InboundFormModal({
   };
 
   const validate = (): string | null => {
+    if (
+      !Number.isSafeInteger(limitBytes) ||
+      Number(form.limitGB) < 0 ||
+      (Number(form.limitGB) > 0 && !limitBytes)
+    )
+      return t("请输入有效的流量上限，0 表示不限流量");
+    if (
+      form.resetMode === "monthly" &&
+      (!Number.isInteger(Number(form.monthlyDay)) ||
+        Number(form.monthlyDay) < 1 ||
+        Number(form.monthlyDay) > 31)
+    )
+      return t("每月重置日应为 1–31");
+    if (form.resetMode === "once" && !form.resetDate)
+      return t("请选择重置日期");
     if (form.blockCnSource && !sourceFilterSupported)
       return t("当前协议或内核不支持，请关闭此选项或切换协议。");
     if (!form.nodeId) return "请选择服务器";
@@ -418,6 +437,17 @@ export function InboundFormModal({
         certMode,
         snellVersion: form.snellVersion || defaultSnellVersion,
       });
+
+      // A scheduled reset may have run while the editor was open.
+      if (
+        isEdit &&
+        form.limitGB === initial.limitGB &&
+        form.resetMode === initial.resetMode &&
+        form.resetDate === initial.resetDate &&
+        form.monthlyDay === initial.monthlyDay
+      ) {
+        delete payload.trafficPlan;
+      }
       const res = isEdit
         ? await updateInbound(payload)
         : await createInbound(payload);
@@ -785,6 +815,89 @@ export function InboundFormModal({
                       )}
                   </div>
                 )}
+
+                <section className="space-y-3 rounded-2xl border border-divider bg-default-50/50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <h4 className="text-sm font-medium">{t("流量额度")}</h4>
+                    {usage && (
+                      <span className="text-xs tabular-nums text-default-500">
+                        {t("本周期")} · {formatTraffic(usage.cycleBytes)}
+                      </span>
+                    )}
+                  </div>
+                  <Input
+                    inputMode="decimal"
+                    isDisabled={!!meterError && !initial.limitGB}
+                    label={t("流量上限") + " (GB)"}
+                    placeholder={"0 · " + t("不限")}
+                    value={form.limitGB}
+                    variant="bordered"
+                    onChange={(e) => set("limitGB", e.target.value)}
+                  />
+                  {meterError ? (
+                    <p className="text-xs text-warning">
+                      {t("流量计数不可用，请检查服务器的 nftables。")}
+                    </p>
+                  ) : limitBytes > 0 &&
+                    (usage?.cycleBytes ?? 0) >= limitBytes ? (
+                    <p className="text-xs text-warning">
+                      {t("本期用量已达上限，保存后将暂停此节点。")}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-default-500">
+                      {t(
+                        "上传与下载合计，0 表示不限。采样发现达限后暂停节点，重置后恢复。",
+                      )}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-default-100 p-1">
+                    {(
+                      [
+                        ["manual", "手动重置"],
+                        ["monthly", "每月重置"],
+                        ["once", "指定日期"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        aria-pressed={form.resetMode === mode}
+                        className={`rounded-lg py-2 text-xs transition ${form.resetMode === mode ? "bg-content1 text-foreground shadow-sm font-medium" : "text-default-500"}`}
+                        type="button"
+                        onClick={() => set("resetMode", mode)}
+                      >
+                        {t(label)}
+                      </button>
+                    ))}
+                  </div>
+                  {form.resetMode === "monthly" && (
+                    <Input
+                      inputMode="numeric"
+                      label={t("每月重置日")}
+                      placeholder="1–31"
+                      value={form.monthlyDay}
+                      variant="bordered"
+                      onChange={(e) => set("monthlyDay", e.target.value)}
+                    />
+                  )}
+                  {form.resetMode === "once" && (
+                    <Input
+                      label={t("重置日期")}
+                      type="date"
+                      value={form.resetDate}
+                      variant="bordered"
+                      onChange={(e) => set("resetDate", e.target.value)}
+                    />
+                  )}
+                  {form.resetMode !== "manual" && (
+                    <p className="text-xs text-default-500">
+                      {form.resetMode === "monthly"
+                        ? t(
+                            "按面板时区在当天零点重置，若当月无此日则在月末重置。",
+                          )
+                        : t("按面板时区在所选日期零点重置一次，随后改为手动。")}
+                    </p>
+                  )}
+                </section>
 
                 {(sourceFilterSupported || form.blockCnSource) && (
                   <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-divider p-3">

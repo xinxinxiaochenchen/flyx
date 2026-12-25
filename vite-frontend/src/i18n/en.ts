@@ -3,6 +3,34 @@
  * Supports `{var}` placeholder interpolation via `t(key, vars)`.
  */
 export const EN_DICT: Record<string, string> = {
+  今日: "Today",
+  本周: "Week",
+  累计: "Total",
+  手动重置: "Manual",
+  指定日期: "Once",
+  重置日期: "Reset date",
+  流量额度: "Traffic quota",
+  "每月重置日应为 1–31": "Choose a day between 1 and 31",
+  请选择重置日期: "Choose a reset date",
+  等待同步: "Sync pending",
+  计数不可用: "Meter unavailable",
+  节点今日流量: "Node traffic today",
+  节点本周流量: "Node traffic this week",
+  节点本月流量: "Node traffic this month",
+  "清零本期用量并恢复可用额度，保留日、周、月和累计统计。":
+    "Reset this cycle's usage and restore the quota. Daily, weekly, monthly and lifetime totals are kept.",
+  "流量计数不可用，请检查服务器的 nftables。":
+    "Traffic metering unavailable. Check nftables on the server.",
+  "本期用量已达上限，保存后将暂停此节点。":
+    "Usage has reached this limit. Saving will pause the node.",
+  "上传与下载合计，0 表示不限。采样发现达限后暂停节点，重置后恢复。":
+    "Upload and download combined. 0 means unlimited. The node pauses when sampled usage reaches the limit and resumes after reset.",
+  "按面板时区在当天零点重置，若当月无此日则在月末重置。":
+    "Resets at midnight panel time, on the last day for shorter months.",
+  "按面板时区在所选日期零点重置一次，随后改为手动。":
+    "Resets once at midnight panel time, then switches to manual.",
+  "{count} 个节点计数不可用，统计仅含已记录的流量。":
+    "Metering unavailable on {count} nodes. Totals include recorded traffic only.",
   "屏蔽中国大陆 IP 连接": "Block connections from mainland China",
   "屏蔽大陆 IP": "Block CN IPs",
   "仅拦截此入站的中国大陆来源 IP。中转未传递真实 IP 时，按中转机 IP 判断。":

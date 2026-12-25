@@ -6,6 +6,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"go-backend/internal/meter"
 	"go-backend/internal/store/model"
@@ -239,10 +240,14 @@ func (r *Repository) CreateNodeInbound(in *model.NodeInbound) error {
 // SaveNodeInbound writes the editable columns; traffic is left untouched so a
 // concurrent collection is not overwritten.
 func (r *Repository) SaveNodeInbound(in *model.NodeInbound) error {
+	return r.SaveNodeInboundWithPlan(in, false)
+}
+
+func (r *Repository) SaveNodeInboundWithPlan(in *model.NodeInbound, savePlan bool) error {
 	if r == nil || r.db == nil {
 		return errors.New("repository not initialized")
 	}
-	return r.db.Model(&model.NodeInbound{}).Where("id = ?", in.ID).Updates(map[string]interface{}{
+	changes := map[string]interface{}{
 		"name":                  in.Name,
 		"protocol":              in.Protocol,
 		"listen":                in.Listen,
@@ -270,7 +275,37 @@ func (r *Repository) SaveNodeInbound(in *model.NodeInbound) error {
 		"rate_down_mbps":        in.RateDownMbps,
 		"outbound_ip_strategy":  in.OutboundIPStrategy,
 		"updated_time":          in.UpdatedTime,
-	}).Error
+	}
+	if savePlan {
+		changes["traffic_limit"] = in.TrafficLimit
+		changes["traffic_reset_day"] = in.TrafficResetDay
+		changes["traffic_next_reset"] = in.TrafficNextReset
+		// Use the latest counters when lowering or removing a limit. Retain
+		// the transition for retry if the synchronous apply fails.
+		return r.db.Transaction(func(tx *gorm.DB) error {
+			var current model.NodeInbound
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&current, in.ID).Error; err != nil {
+				return err
+			}
+			if current.TrafficNextReset > 0 && current.TrafficNextReset <= in.UpdatedTime {
+				if err := recordInboundTraffic(tx, current, 0, 0, time.UnixMilli(in.UpdatedTime), false); err != nil {
+					return err
+				}
+				if err := tx.First(&current, in.ID).Error; err != nil {
+					return err
+				}
+			}
+			wasOver := current.OverQuota()
+			current.TrafficLimit = in.TrafficLimit
+			in.QuotaPending = current.QuotaPending
+			if in.Enabled == 1 && current.OverQuota() != wasOver {
+				in.QuotaPending++
+				changes["quota_pending"] = in.QuotaPending
+			}
+			return tx.Model(&model.NodeInbound{}).Where("id = ?", in.ID).Updates(changes).Error
+		})
+	}
+	return r.db.Model(&model.NodeInbound{}).Where("id = ?", in.ID).Updates(changes).Error
 }
 
 func (r *Repository) SetNodeInboundMuxPort(id int64, muxPort int, now int64) error {
@@ -296,17 +331,6 @@ func (r *Repository) DeleteNodeInbound(id int64) error {
 		}
 		return tx.Where("id = ?", id).Delete(&model.NodeInbound{}).Error
 	})
-}
-
-func (r *Repository) ResetNodeInboundTraffic(id int64, now int64) error {
-	if r == nil || r.db == nil {
-		return errors.New("repository not initialized")
-	}
-	return r.db.Model(&model.NodeInbound{}).Where("id = ?", id).Updates(map[string]interface{}{
-		"upload_bytes":   0,
-		"download_bytes": 0,
-		"updated_time":   now,
-	}).Error
 }
 
 func listNodeInboundPortsTx(tx *gorm.DB, nodeID int64, excludeInboundID int64) ([]int, error) {
@@ -413,13 +437,13 @@ func (r *Repository) ApplyInboundCounterSamples(samples []InboundCounterSample, 
 		for _, s := range samples {
 			ids = append(ids, s.InboundID)
 		}
-		var existing []int64
-		if err := tx.Model(&model.NodeInbound{}).Where("id IN ?", ids).Pluck("id", &existing).Error; err != nil {
+		var existing []model.NodeInbound
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id IN ?", ids).Order("id").Find(&existing).Error; err != nil {
 			return err
 		}
 		known := make(map[int64]struct{}, len(existing))
-		for _, id := range existing {
-			known[id] = struct{}{}
+		for _, row := range existing {
+			known[row.ID] = struct{}{}
 		}
 
 		var states []model.NodeInboundCounter
@@ -475,15 +499,12 @@ func (r *Repository) ApplyInboundCounterSamples(samples []InboundCounterSample, 
 				return err
 			}
 		}
-		for id := range known {
-			up, down := upload[id], download[id]
+		for _, row := range existing {
+			up, down := upload[row.ID], download[row.ID]
 			if up == 0 && down == 0 {
 				continue
 			}
-			if err := tx.Model(&model.NodeInbound{}).Where("id = ?", id).Updates(map[string]interface{}{
-				"upload_bytes":   gorm.Expr("upload_bytes + ?", up),
-				"download_bytes": gorm.Expr("download_bytes + ?", down),
-			}).Error; err != nil {
+			if err := recordInboundTraffic(tx, row, up, down, time.UnixMilli(now), false); err != nil {
 				return err
 			}
 		}

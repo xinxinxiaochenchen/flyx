@@ -600,7 +600,7 @@ func (h *Handler) inboundEndpointsForUser(rows []model.NodeInbound, user *kernel
 	var endpoints []kernel.Endpoint
 	var kinds []string
 	for _, row := range rows {
-		if row.Enabled != 1 {
+		if !row.Serving() {
 			continue
 		}
 		in, err := inboundFromModel(row)

@@ -106,6 +106,7 @@ type inboundView struct {
 	Remark           string             `json:"remark"`
 	RelayOnly        bool               `json:"relayOnly"`
 	RelayCount       int                `json:"relayCount"`
+	Traffic          inboundTrafficView `json:"traffic"`
 	BlockCNSource    bool               `json:"blockCnSource"`
 	AcceptProxy      bool               `json:"acceptProxyProtocol"`
 	Whitelist        bool               `json:"relayWhitelist"`
@@ -172,11 +173,12 @@ type inboundRequest struct {
 	OutboundID          int64              `json:"outboundId"`
 	SplitRules          []kernel.SplitRule `json:"splitRules"`
 	// DefaultBlock, RateUpMbps, RateDownMbps: absent keeps the stored value.
-	BlockCNSource *bool `json:"blockCnSource"`
-	DefaultBlock  *bool `json:"defaultBlock"`
-	RateUpMbps    *int  `json:"rateUpMbps"`
-	RateDownMbps  *int  `json:"rateDownMbps"`
-	Enabled       *bool `json:"enabled"`
+	TrafficPlan   *inboundTrafficPlan `json:"trafficPlan"`
+	BlockCNSource *bool               `json:"blockCnSource"`
+	DefaultBlock  *bool               `json:"defaultBlock"`
+	RateUpMbps    *int                `json:"rateUpMbps"`
+	RateDownMbps  *int                `json:"rateDownMbps"`
+	Enabled       *bool               `json:"enabled"`
 }
 
 // ---- conversion ----
@@ -585,6 +587,7 @@ func (h *Handler) inboundList(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		names[row.ID] = row.Name
 	}
+	statsNow := time.Now()
 	views := make([]inboundView, 0, len(rows))
 	for _, row := range rows {
 		in, err := inboundFromModel(row)
@@ -621,6 +624,7 @@ func (h *Handler) inboundList(w http.ResponseWriter, r *http.Request) {
 			RelayOnly:          row.RelayOnly == 1,
 			RelayCount:         relayCounts[row.ID],
 			AcceptProxy:        row.AcceptProxyProtocol == 1,
+			Traffic:            trafficView(row, node, statsNow),
 			BlockCNSource:      row.BlockCNSource == 1,
 			Whitelist:          row.RelayWhitelist == 1,
 			WhitelistExtra:     row.WhitelistExtra,
@@ -768,6 +772,10 @@ func (h *Handler) inboundSave(w http.ResponseWriter, r *http.Request, update boo
 	node, err := h.repo.GetNodeByID(row.NodeID)
 	if err != nil || node == nil {
 		response.WriteJSON(w, response.ErrDefault("服务器不存在"))
+		return
+	}
+	if err := req.TrafficPlan.apply(&row, node, time.UnixMilli(now)); err != nil {
+		response.WriteJSON(w, response.ErrDefault(err.Error()))
 		return
 	}
 	if err := validateShareAddress(mode, req.ShareHost, node); err != nil {
@@ -938,7 +946,7 @@ func (h *Handler) inboundSave(w http.ResponseWriter, r *http.Request, update boo
 	row.UpdatedTime = now
 
 	if update {
-		err = h.repo.SaveNodeInbound(&row)
+		err = h.repo.SaveNodeInboundWithPlan(&row, req.TrafficPlan != nil)
 	} else {
 		err = h.repo.CreateNodeInbound(&row)
 	}
@@ -957,6 +965,11 @@ func (h *Handler) inboundSave(w http.ResponseWriter, r *http.Request, update boo
 	if willMux || wasMuxed {
 		if err := h.syncNodePortMuxIfEnabled(row.NodeID); err != nil {
 			warnings = append(warnings, "下发端口复用配置失败: "+err.Error())
+		}
+	}
+	if len(warnings) == 0 && req.TrafficPlan != nil && row.QuotaPending > 0 {
+		if err := h.repo.AckInboundQuota(row); err != nil {
+			log.Printf("inbound quota ack id=%d: %v", row.ID, err)
 		}
 	}
 	if update {
@@ -1667,7 +1680,7 @@ func (h *Handler) buildKernelApplyPayloadWith(k *model.NodeKernel, realmOverride
 	trackOnlineIPs := false
 	node, _ := h.repo.GetNodeByID(k.NodeID)
 	for _, row := range rows {
-		if row.Enabled != 1 {
+		if !row.Serving() {
 			continue
 		}
 		if err := validateOutboundIPVersion(k.KernelType, k.Version, row.OutboundIPStrategy); err != nil {

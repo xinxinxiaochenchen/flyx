@@ -645,7 +645,7 @@ func (h *Handler) buildNodePortMuxPayload(nodeID int64) (map[string]interface{},
 	routes := make([]agentMuxRoutePayload, 0)
 	seenSNI := make(map[string]bool)
 	for _, row := range inbounds {
-		if row.Enabled != 1 || row.MuxPort <= 0 {
+		if !row.Serving() || row.MuxPort <= 0 {
 			continue
 		}
 		k, ok := kernelByID[row.KernelID]

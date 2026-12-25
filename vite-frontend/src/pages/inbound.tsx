@@ -109,6 +109,13 @@ import {
 } from "@/shadcn-bridge/heroui/modal";
 import { Switch } from "@/shadcn-bridge/heroui/switch";
 import { formatTraffic } from "@/utils/traffic";
+import {
+  type TrafficPeriod,
+  TrafficSummary,
+  TrafficDetails,
+  QuotaBadge,
+  withPeriod,
+} from "@/pages/inbound/traffic";
 import { latestProbe } from "@/utils/latest-probe";
 
 const modalBase = "!w-[calc(100%-32px)] !mx-auto sm:!w-full overflow-hidden";
@@ -160,7 +167,7 @@ const CONFIRM_TEXT: Record<
   },
   reset: {
     title: "重置流量",
-    body: "将该入站的上传和下载流量清零。",
+    body: "清零本期用量并恢复可用额度，保留日、周、月和累计统计。",
     button: "重置",
     color: "warning",
   },
@@ -325,6 +332,7 @@ export default function InboundPage() {
   } | null>(null);
   const [tab, setTab] = usePageTab();
   const navigate = useNavigate();
+  const [period, setPeriod] = useState<TrafficPeriod>("total");
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [externalEdit, setExternalEdit] = useState<InboundApiItem | null>(null);
@@ -559,7 +567,7 @@ export default function InboundPage() {
       return true;
     });
 
-    return sortItems(matched);
+    return sortItems(matched.map((i) => withPeriod(i, period)));
   }, [
     inbounds,
     activeTag,
@@ -568,6 +576,7 @@ export default function InboundPage() {
     searchKeyword,
     relaysByInbound,
     sortItems,
+    period,
   ]);
 
   const groupMetaOf = useCallback(
@@ -912,12 +921,7 @@ export default function InboundPage() {
 
   const renderInbound = (item: InboundApiItem) => {
     const probe = item.probe?.skipped ? undefined : item.probe;
-    const kernelBad =
-      item.enabled && !item.external && item.kernelStatus !== "running";
-    // A stopped kernel explains a failed probe, so it is shown instead.
-    const unreachable =
-      item.enabled && !kernelBad && probe !== undefined && !probe.ok;
-    const running = item.enabled && !kernelBad && !unreachable;
+    const { kernelBad, dotClass, stateText } = getInboundHealth(item);
     // The group header already names the server.
     const where = item.external
       ? grouped
@@ -940,27 +944,9 @@ export default function InboundPage() {
       ) : null;
     const activate = () =>
       selectMode ? toggleSelect(item.id) : setSheetFor(item.id);
-    const dotClass = unreachable
-      ? "bg-danger"
-      : running
-        ? "bg-success"
-        : item.enabled
-          ? "bg-warning"
-          : "bg-default-300";
-    const stateText = unreachable
-      ? `连不上：${probe?.error ?? ""}`
-      : running
-        ? probe
-          ? item.external
-            ? `可连接 · ${probe.latencyMs} ms`
-            : "可连接"
-          : "运行中"
-        : item.enabled
-          ? kernelStatusText(item.kernelStatus)
-          : "已停用";
-
     const badges = (
       <>
+        <QuotaBadge item={item} />
         <TagChips max={3} tags={item.tags} />
         {item.outboundIpStrategy && item.outboundIpStrategy !== "auto" && (
           <Chip
@@ -1492,6 +1478,11 @@ export default function InboundPage() {
             </div>
           )}
 
+          <TrafficSummary
+            items={filtered}
+            period={period}
+            onChange={setPeriod}
+          />
           {filtered.length === 0 ? (
             <Card className="shadow-sm bg-default-50/50">
               <CardBody className="text-center py-16 flex flex-col items-center justify-center gap-3">
@@ -1732,13 +1723,7 @@ export default function InboundPage() {
                 </Chip>
               )}
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-default-500">流量</span>
-              <span className="tabular-nums text-xs">
-                ↑ {formatTraffic(sheetItem.uploadBytes)} · ↓{" "}
-                {formatTraffic(sheetItem.downloadBytes)}
-              </span>
-            </div>
+            {!sheetItem.external && <TrafficDetails item={sheetItem} />}
             {sheetItem.external && (
               <p className="text-xs text-default-500">
                 没有流量统计；原服务器上的配置变了，请在“编辑”里同步

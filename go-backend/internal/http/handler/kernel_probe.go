@@ -92,7 +92,7 @@ func (s *reachProbeStore) track(rows map[int64]model.NodeInbound, results map[in
 	var out []probeTransition
 	for id, p := range results {
 		row, ok := rows[id]
-		if !ok || p.Skipped || row.Enabled != 1 {
+		if !ok || p.Skipped || !row.Serving() {
 			delete(s.failStreak, id)
 			delete(s.down, id)
 			continue

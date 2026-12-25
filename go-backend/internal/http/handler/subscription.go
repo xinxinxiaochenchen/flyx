@@ -1065,7 +1065,7 @@ type inactiveRelay struct {
 func (h *Handler) inactiveRelays(c *subContext, inboundIDs []int64) []inactiveRelay {
 	enabled := map[int64]bool{}
 	for _, row := range c.rows {
-		enabled[row.ID] = row.Enabled == 1
+		enabled[row.ID] = row.Serving()
 	}
 	want := map[int64]bool{}
 	for _, id := range inboundIDs {

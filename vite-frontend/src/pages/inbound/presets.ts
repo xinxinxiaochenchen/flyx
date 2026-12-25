@@ -6,6 +6,8 @@ import type {
   KernelProtocolCap,
 } from "@/api/types";
 
+import { GIB } from "@/utils/traffic";
+
 export const PROTOCOL_LABELS: Record<string, string> = {
   vless: "VLESS",
   vmess: "VMess",
@@ -148,6 +150,10 @@ export interface InboundForm {
   remark: string;
   extra: string;
   relayOnly: boolean;
+  limitGB: string;
+  resetMode: "manual" | "monthly" | "once";
+  monthlyDay: string;
+  resetDate: string;
   blockCnSource: boolean;
   acceptProxyProtocol: boolean;
   relayWhitelist: boolean;
@@ -433,6 +439,10 @@ export function emptyForm(
     remark: "",
     extra: "",
     relayOnly: false,
+    limitGB: "",
+    resetMode: "manual",
+    monthlyDay: "1",
+    resetDate: "",
     blockCnSource: false,
     acceptProxyProtocol: false,
     relayWhitelist: false,
@@ -560,6 +570,18 @@ export function formFromItem(item: InboundApiItem): InboundForm {
     remark: item.remark,
     extra: item.extra,
     relayOnly: item.relayOnly,
+    limitGB: item.traffic?.limitBytes
+      ? String(item.traffic.limitBytes / GIB)
+      : "",
+    resetMode: item.traffic?.monthlyDay
+      ? "monthly"
+      : item.traffic?.nextResetDate
+        ? "once"
+        : "manual",
+    monthlyDay: String(item.traffic?.monthlyDay || 1),
+    resetDate: item.traffic?.monthlyDay
+      ? ""
+      : (item.traffic?.nextResetDate ?? ""),
     blockCnSource: Boolean(item.blockCnSource),
     acceptProxyProtocol: item.acceptProxyProtocol,
     relayWhitelist: item.relayWhitelist,
@@ -774,6 +796,11 @@ export function toPayload(form: InboundForm): InboundMutationPayload {
     sharePort: form.sharePort.trim() ? Number(form.sharePort) : 0,
     remark: form.remark.trim(),
     relayOnly: form.relayOnly || form.acceptProxyProtocol,
+    trafficPlan: {
+      limitBytes: Math.round(Number(form.limitGB) * GIB),
+      monthlyDay: form.resetMode === "monthly" ? Number(form.monthlyDay) : 0,
+      resetDate: form.resetMode === "once" ? form.resetDate : "",
+    },
     blockCnSource: form.blockCnSource,
     acceptProxyProtocol: form.acceptProxyProtocol,
     relayWhitelist: form.relayWhitelist,

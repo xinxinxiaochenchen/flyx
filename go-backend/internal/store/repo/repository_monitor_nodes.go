@@ -72,7 +72,7 @@ func (r *Repository) SumInboundTraffic() (int64, error) {
 		return 0, errors.New("repository not initialized")
 	}
 	var total int64
-	err := r.db.Model(&model.NodeInbound{}).Select("COALESCE(SUM(upload_bytes + download_bytes), 0)").Scan(&total).Error
+	err := r.db.Model(&model.NodeInbound{}).Select("COALESCE(SUM(upload_bytes + download_bytes + archived_up + archived_down), 0)").Scan(&total).Error
 	return total, err
 }
 

@@ -3,6 +3,8 @@ import type { RowStatus } from "@/components/page-kit";
 
 import { Link2, Share2 } from "lucide-react";
 
+import { QuotaBadge } from "./traffic";
+
 import { LatencyCell } from "@/components/latency-cell";
 import { EXTERNAL_LABEL } from "@/pages/inbound/external";
 import {
@@ -43,6 +45,16 @@ export interface InboundHealth {
 }
 
 export function getInboundHealth(item: InboundApiItem): InboundHealth {
+  if (item.enabled && item.traffic?.overQuota) {
+    return {
+      status: "warn",
+      dotClass: "bg-warning",
+      stateText: t("流量已用完"),
+      kernelBad: false,
+      unreachable: false,
+      running: false,
+    };
+  }
   const probe = item.probe?.skipped ? undefined : item.probe;
   const kernelBad =
     item.enabled && !item.external && item.kernelStatus !== "running";
@@ -111,6 +123,7 @@ export interface InboundCardActions {
 function renderBadges(item: InboundApiItem, kernelBad: boolean, maxTags = 3) {
   return (
     <>
+      <QuotaBadge item={item} />
       <TagChips max={maxTags} tags={item.tags} />
       {item.outboundIpStrategy && item.outboundIpStrategy !== "auto" && (
         <Chip
