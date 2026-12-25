@@ -49,9 +49,10 @@ type NodeInbound struct {
 	SharePort int `gorm:"column:share_port;not null;default:0"`
 	// MuxPort is the internal loopback port (127.0.0.1:<MuxPort>) automatically
 	// assigned when this inbound is served behind the node's NodePortMux (0 = not muxed).
-	MuxPort   int    `gorm:"column:mux_port;not null;default:0"`
-	Remark    string `gorm:"type:text;not null;default:''"`
-	RelayOnly int    `gorm:"column:relay_only;not null;default:0"`
+	MuxPort       int    `gorm:"column:mux_port;not null;default:0"`
+	Remark        string `gorm:"type:text;not null;default:''"`
+	RelayOnly     int    `gorm:"column:relay_only;not null;default:0"`
+	BlockCNSource int    `gorm:"column:block_cn_source;not null;default:0"`
 	// AcceptProxyProtocol: relays send PROXY protocol so the kernel sees
 	// the real client IP; direct access is then impossible (forces RelayOnly).
 	AcceptProxyProtocol int `gorm:"column:accept_proxy_protocol;not null;default:0"`

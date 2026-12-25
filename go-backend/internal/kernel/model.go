@@ -141,6 +141,7 @@ type Inbound struct {
 	Transport          Transport       `json:"transport"`
 	Security           Security        `json:"security"`
 	Extra              json.RawMessage `json:"extra,omitempty"`
+	BlockCNSource      bool            `json:"blockCnSource,omitempty"`
 	// AcceptProxyProtocol makes the inbound require a PROXY protocol header
 	// (sent by relay forwards) so the kernel sees the real client address.
 	AcceptProxyProtocol bool `json:"acceptProxyProtocol,omitempty"`
@@ -314,6 +315,9 @@ func Normalize(kernelType string, in *Inbound) error {
 	if err := normalizeExtra(kernelType, in); err != nil {
 		return err
 	}
+	if err := in.validateSourceFilter(kernelType); err != nil {
+		return err
+	}
 	if err := normalizeTransport(&in.Transport); err != nil {
 		return err
 	}
@@ -340,6 +344,29 @@ func Normalize(kernelType string, in *Inbound) error {
 		// Naive clients verify certificates and self-signed ones are
 		// trivially fingerprinted, which defeats NaïveProxy.
 		return errors.New("NaïveProxy 需要真实证书：请选择自动申请证书或节点上的证书文件")
+	}
+	return nil
+}
+
+// A source rule is scoped by the generated tag. WireGuard exposes the
+// inner address, not the IP of the peer sending the encrypted packets.
+func (in Inbound) validateSourceFilter(kernelType string) error {
+	if !in.BlockCNSource {
+		return nil
+	}
+	if (kernelType != TypeXray && kernelType != TypeSingbox) || in.Protocol == ProtocolWireGuard {
+		return errors.New("屏蔽中国大陆来源 IP 仅支持 Xray 和 sing-box 的非 WireGuard 入站")
+	}
+	if len(in.Extra) != 0 {
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(in.Extra, &fields); err != nil {
+			return errors.New("高级配置必须是 JSON 对象")
+		}
+		for key := range fields {
+			if strings.EqualFold(key, "tag") || strings.EqualFold(key, "detour") {
+				return fmt.Errorf("屏蔽中国大陆来源 IP 时，高级配置不能覆盖 %s 字段", key)
+			}
+		}
 	}
 	return nil
 }

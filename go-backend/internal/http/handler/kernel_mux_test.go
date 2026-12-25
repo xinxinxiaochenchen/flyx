@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,10 +45,11 @@ func TestBuildKernelAndPortMuxPayloads(t *testing.T) {
 	}
 
 	in := kernel.Inbound{
-		Protocol: kernel.ProtocolVLESS,
-		Listen:   "::",
-		Port:     443,
-		Security: kernel.Security{Type: kernel.SecurityReality, SNI: "www.microsoft.com", RealityXver: 1},
+		Protocol:      kernel.ProtocolVLESS,
+		BlockCNSource: true,
+		Listen:        "::",
+		Port:          443,
+		Security:      kernel.Security{Type: kernel.SecurityReality, SNI: "www.microsoft.com", RealityXver: 1},
 	}
 	if err := kernel.Normalize(kernel.TypeXray, &in); err != nil {
 		t.Fatalf("normalize: %v", err)
@@ -142,6 +144,9 @@ func TestBuildKernelAndPortMuxPayloads(t *testing.T) {
 	}
 	if gotVless == nil || gotVless.Target != fmt.Sprintf("127.0.0.1:%d", 45443) {
 		t.Fatalf("unexpected vless route: %+v", gotVless)
+	}
+	if !gotVless.ProxyProtocol || !strings.Contains(files[0].Content, "acceptProxyProtocol") || !strings.Contains(files[0].Content, "geoip:cn") {
+		t.Fatal("mux and Xray must pass through the source IP for filtering")
 	}
 	if len(gotVless.Allow) == 0 {
 		t.Fatalf("expected whitelist Allow entries on muxed vless route, got %+v", gotVless)

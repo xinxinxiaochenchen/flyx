@@ -1716,6 +1716,11 @@ export default function InboundPage() {
                   仅中转
                 </Chip>
               )}
+              {sheetItem.blockCnSource && (
+                <Chip color="warning" size="sm" variant="flat">
+                  {tr("屏蔽大陆 IP")}
+                </Chip>
+              )}
               {sheetItem.acceptProxyProtocol && (
                 <Chip size="sm" variant="flat">
                   真实 IP

@@ -36,6 +36,7 @@ import { RealityDomains } from "./reality-domains";
 import { OutboundIPSelect } from "./outbound-ip-select";
 
 import { createInbound, updateInbound } from "@/api";
+import { useI18n } from "@/i18n";
 import { Button } from "@/shadcn-bridge/heroui/button";
 import { Input, Textarea } from "@/shadcn-bridge/heroui/input";
 import {
@@ -146,6 +147,7 @@ export function InboundFormModal({
   onSaved,
   onInstallKernel,
 }: Props) {
+  const { t } = useI18n();
   const [form, setForm] = useState<InboundForm>(initial);
   const [initialKey, setInitialKey] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -164,6 +166,9 @@ export function InboundFormModal({
     enteredPort >= 1 &&
     enteredPort <= 65535 &&
     !isPortInRangeSpec(enteredPort, selectedNodePortRange);
+  const sourceFilterSupported =
+    (form.kernelType === "xray" || form.kernelType === "singbox") &&
+    form.protocol !== "wireguard";
   const shareV4 = nodeFamilyIP(selectedNode, false);
   const shareV6 = nodeFamilyIP(selectedNode, true);
 
@@ -303,6 +308,8 @@ export function InboundFormModal({
   };
 
   const validate = (): string | null => {
+    if (form.blockCnSource && !sourceFilterSupported)
+      return t("当前协议或内核不支持，请关闭此选项或切换协议。");
     if (!form.nodeId) return "请选择服务器";
     if (!installedKernel) return "该服务器还没有安装所选内核";
     if (!form.name.trim()) return "请输入名称";
@@ -779,6 +786,30 @@ export function InboundFormModal({
                   </div>
                 )}
 
+                {(sourceFilterSupported || form.blockCnSource) && (
+                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-divider p-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">
+                        {t("屏蔽中国大陆 IP 连接")}
+                      </span>
+                      <span className="mt-1 block text-xs text-default-500">
+                        {t(
+                          "仅拦截此入站的中国大陆来源 IP。中转未传递真实 IP 时，按中转机 IP 判断。",
+                        )}
+                      </span>
+                      {!sourceFilterSupported && (
+                        <span className="mt-1 block text-xs text-danger">
+                          {t("当前协议或内核不支持，请关闭此选项或切换协议。")}
+                        </span>
+                      )}
+                    </span>
+                    <Switch
+                      aria-label={t("屏蔽中国大陆 IP 连接")}
+                      isSelected={form.blockCnSource}
+                      onValueChange={(v) => set("blockCnSource", v)}
+                    />
+                  </label>
+                )}
                 <button
                   aria-expanded={showAdvanced}
                   className="flex items-center gap-1 whitespace-nowrap text-sm text-default-500 hover:text-foreground"

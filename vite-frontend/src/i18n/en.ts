@@ -3,6 +3,12 @@
  * Supports `{var}` placeholder interpolation via `t(key, vars)`.
  */
 export const EN_DICT: Record<string, string> = {
+  "屏蔽中国大陆 IP 连接": "Block connections from mainland China",
+  "屏蔽大陆 IP": "Block CN IPs",
+  "仅拦截此入站的中国大陆来源 IP。中转未传递真实 IP 时，按中转机 IP 判断。":
+    "Applies only to this inbound. If a relay does not pass the client IP, the relay IP is checked.",
+  "当前协议或内核不支持，请关闭此选项或切换协议。":
+    "Unsupported protocol or kernel. Turn off this option or change protocols.",
   "伪装域名 (SNI)": "Camouflage domain (SNI)",
   "请选择支持 TLS 1.3 的网站": "Choose a site that supports TLS 1.3",
   "目标地址 (dest)": "Destination (dest)",

@@ -8,9 +8,13 @@ import (
 )
 
 func renderSingbox(inbounds []Inbound, opts RenderOptions) (string, error) {
+	var blockedTags []string
 	list := make([]interface{}, 0, len(inbounds))
 	acme := &acmeProviders{}
 	for _, in := range inbounds {
+		if in.BlockCNSource {
+			blockedTags = append(blockedTags, singboxInboundTags(in)...)
+		}
 		items, err := singboxInbounds(in, acme)
 		if err != nil {
 			return "", fmt.Errorf("入站 %d: %v", in.ID, err)
@@ -57,6 +61,12 @@ func renderSingbox(inbounds []Inbound, opts RenderOptions) (string, error) {
 	chained, rules, sets, err := singboxChainRoutes(inbounds, opts.SingboxSnell)
 	if err != nil {
 		return "", err
+	}
+	if len(blockedTags) > 0 {
+		const cn = "geoip-cn"
+		sets = append(sets, cn)
+		deny := obj{"inbound": blockedTags, "rule_set": []string{cn}, "rule_set_ip_cidr_match_source": true, "action": "reject"}
+		rules = append([]interface{}{deny}, rules...)
 	}
 	outbounds := append(cfg["outbounds"].([]interface{}), chained...)
 	// Each user leaves through a direct outbound whose sockets carry the

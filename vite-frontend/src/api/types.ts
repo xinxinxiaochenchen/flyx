@@ -799,6 +799,7 @@ export interface InboundApiItem {
   remark: string;
   relayOnly: boolean;
   relayCount: number;
+  blockCnSource: boolean;
   acceptProxyProtocol: boolean;
   relayWhitelist: boolean;
   whitelistExtra: string;
@@ -849,6 +850,7 @@ export interface InboundMutationPayload {
   sharePort?: number;
   remark: string;
   relayOnly: boolean;
+  blockCnSource: boolean;
   acceptProxyProtocol: boolean;
   relayWhitelist: boolean;
   whitelistExtra: string;

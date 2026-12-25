@@ -8,8 +8,12 @@ import (
 type obj = map[string]interface{}
 
 func renderXray(inbounds []Inbound) (string, error) {
+	var blockedTags []string
 	list := make([]interface{}, 0, len(inbounds))
 	for _, in := range inbounds {
+		if in.BlockCNSource {
+			blockedTags = append(blockedTags, in.Tag())
+		}
 		item, err := xrayInbound(in)
 		if err != nil {
 			return "", fmt.Errorf("入站 %d: %v", in.ID, err)
@@ -29,6 +33,11 @@ func renderXray(inbounds []Inbound) (string, error) {
 	chained, rules, err := xrayChainRoutes(inbounds)
 	if err != nil {
 		return "", err
+	}
+	if len(blockedTags) > 0 {
+		// "source" is the backwards-compatible alias for sourceIP.
+		deny := obj{"type": "field", "inboundTag": blockedTags, "source": []string{"geoip:cn"}, "outboundTag": "block"}
+		rules = append([]interface{}{deny}, rules...)
 	}
 	outbounds := append(cfg["outbounds"].([]interface{}), chained...)
 	// Each user leaves through a direct outbound whose sockets carry the

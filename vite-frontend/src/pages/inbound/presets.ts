@@ -148,6 +148,7 @@ export interface InboundForm {
   remark: string;
   extra: string;
   relayOnly: boolean;
+  blockCnSource: boolean;
   acceptProxyProtocol: boolean;
   relayWhitelist: boolean;
   whitelistExtra: string;
@@ -432,6 +433,7 @@ export function emptyForm(
     remark: "",
     extra: "",
     relayOnly: false,
+    blockCnSource: false,
     acceptProxyProtocol: false,
     relayWhitelist: false,
     whitelistExtra: "",
@@ -558,6 +560,7 @@ export function formFromItem(item: InboundApiItem): InboundForm {
     remark: item.remark,
     extra: item.extra,
     relayOnly: item.relayOnly,
+    blockCnSource: Boolean(item.blockCnSource),
     acceptProxyProtocol: item.acceptProxyProtocol,
     relayWhitelist: item.relayWhitelist,
     whitelistExtra: item.whitelistExtra,
@@ -771,6 +774,7 @@ export function toPayload(form: InboundForm): InboundMutationPayload {
     sharePort: form.sharePort.trim() ? Number(form.sharePort) : 0,
     remark: form.remark.trim(),
     relayOnly: form.relayOnly || form.acceptProxyProtocol,
+    blockCnSource: form.blockCnSource,
     acceptProxyProtocol: form.acceptProxyProtocol,
     relayWhitelist: form.relayWhitelist,
     whitelistExtra: form.relayWhitelist ? form.whitelistExtra.trim() : "",

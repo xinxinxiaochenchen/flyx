@@ -447,6 +447,10 @@ func (h *Handler) nodePortMuxSave(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if row.Port == port && networkHasTCP(in.NetworkOn(kt)) {
+				if in.BlockCNSource && kt == kernel.TypeSingbox {
+					response.WriteJSON(w, response.ErrDefault(fmt.Sprintf("入站「%s」已屏蔽中国大陆来源 IP，sing-box 无法同时使用端口复用", row.Name)))
+					return
+				}
 				if row.AcceptProxyProtocol == 1 {
 					response.WriteJSON(w, response.ErrDefault(fmt.Sprintf("入站「%s」开启了获取真实 IP（PROXY protocol），无法启用端口复用", row.Name)))
 					return
@@ -661,8 +665,9 @@ func (h *Handler) buildNodePortMuxPayload(nodeID int64) (map[string]interface{},
 		}
 		seenSNI[sni] = true
 		r := agentMuxRoutePayload{
-			SNI:    sni,
-			Target: net.JoinHostPort("127.0.0.1", strconv.Itoa(row.MuxPort)),
+			SNI:           sni,
+			Target:        net.JoinHostPort("127.0.0.1", strconv.Itoa(row.MuxPort)),
+			ProxyProtocol: k.KernelType == kernel.TypeXray && in.BlockCNSource,
 		}
 		if row.RelayWhitelist == 1 {
 			r.Allow = h.inboundAllowList(row)

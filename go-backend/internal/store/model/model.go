@@ -673,6 +673,7 @@ type InboundBackup struct {
 	MuxPort             int      `json:"muxPort,omitempty"`
 	Remark              string   `json:"remark"`
 	RelayOnly           int      `json:"relayOnly"`
+	BlockCNSource       int      `json:"blockCnSource"`
 	AcceptProxyProtocol int      `json:"acceptProxyProtocol"`
 	RelayWhitelist      int      `json:"relayWhitelist"`
 	WhitelistExtra      string   `json:"whitelistExtra"`

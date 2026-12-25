@@ -79,6 +79,9 @@ func RenderWith(kernelType string, inbounds []Inbound, opts RenderOptions) (Rend
 		if err := ValidateOutboundIPExtra(kernelType, in.OutboundIPStrategy, in.Extra); err != nil {
 			return Rendered{}, err
 		}
+		if err := in.validateSourceFilter(kernelType); err != nil {
+			return Rendered{}, fmt.Errorf("入站 %d: %w", in.ID, err)
+		}
 		if err := in.validateSSSubscriptionUsers(kernelType); err != nil {
 			return Rendered{}, fmt.Errorf("入站 %d: %w", in.ID, err)
 		}

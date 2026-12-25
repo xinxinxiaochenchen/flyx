@@ -258,6 +258,7 @@ func (r *Repository) SaveNodeInbound(in *model.NodeInbound) error {
 		"remark":                in.Remark,
 		"relay_only":            in.RelayOnly,
 		"accept_proxy_protocol": in.AcceptProxyProtocol,
+		"block_cn_source":       in.BlockCNSource,
 		"relay_whitelist":       in.RelayWhitelist,
 		"whitelist_extra":       in.WhitelistExtra,
 		"enabled":               in.Enabled,

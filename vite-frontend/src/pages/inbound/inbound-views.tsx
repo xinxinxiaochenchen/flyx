@@ -171,6 +171,11 @@ function renderBadges(item: InboundApiItem, kernelBad: boolean, maxTags = 3) {
           {item.rateUpMbps ? ` ↑${item.rateUpMbps}M` : ""}
         </Chip>
       )}
+      {item.blockCnSource && (
+        <Chip color="warning" size="sm" variant="flat">
+          {t("屏蔽大陆 IP")}
+        </Chip>
+      )}
       {item.relayOnly && (
         <Chip className="shrink-0 whitespace-nowrap" size="sm" variant="flat">
           {t("仅中转")}

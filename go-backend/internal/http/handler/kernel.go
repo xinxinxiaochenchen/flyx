@@ -106,6 +106,7 @@ type inboundView struct {
 	Remark           string             `json:"remark"`
 	RelayOnly        bool               `json:"relayOnly"`
 	RelayCount       int                `json:"relayCount"`
+	BlockCNSource    bool               `json:"blockCnSource"`
 	AcceptProxy      bool               `json:"acceptProxyProtocol"`
 	Whitelist        bool               `json:"relayWhitelist"`
 	WhitelistExtra   string             `json:"whitelistExtra"`
@@ -171,17 +172,18 @@ type inboundRequest struct {
 	OutboundID          int64              `json:"outboundId"`
 	SplitRules          []kernel.SplitRule `json:"splitRules"`
 	// DefaultBlock, RateUpMbps, RateDownMbps: absent keeps the stored value.
-	DefaultBlock *bool `json:"defaultBlock"`
-	RateUpMbps   *int  `json:"rateUpMbps"`
-	RateDownMbps *int  `json:"rateDownMbps"`
-	Enabled      *bool `json:"enabled"`
+	BlockCNSource *bool `json:"blockCnSource"`
+	DefaultBlock  *bool `json:"defaultBlock"`
+	RateUpMbps    *int  `json:"rateUpMbps"`
+	RateDownMbps  *int  `json:"rateDownMbps"`
+	Enabled       *bool `json:"enabled"`
 }
 
 // ---- conversion ----
 
 func inboundFromModel(row model.NodeInbound) (kernel.Inbound, error) {
 	in := kernel.Inbound{ID: row.ID, Protocol: row.Protocol, Listen: row.Listen, Port: row.Port,
-		AcceptProxyProtocol: row.AcceptProxyProtocol == 1, OutboundIPStrategy: row.OutboundIPStrategy}
+		BlockCNSource: row.BlockCNSource == 1, AcceptProxyProtocol: row.AcceptProxyProtocol == 1, OutboundIPStrategy: row.OutboundIPStrategy}
 	if err := unmarshalOptional(row.Settings, &in.Settings); err != nil {
 		return in, fmt.Errorf("入站 %d settings 损坏: %v", row.ID, err)
 	}
@@ -224,6 +226,7 @@ func applyInboundToModel(in kernel.Inbound, row *model.NodeInbound) error {
 	row.Transport = string(transport)
 	row.Security = string(security)
 	row.Extra = string(in.Extra)
+	row.BlockCNSource = boolToInt(in.BlockCNSource)
 	row.OutboundIPStrategy = in.OutboundIPStrategy
 	return nil
 }
@@ -618,6 +621,7 @@ func (h *Handler) inboundList(w http.ResponseWriter, r *http.Request) {
 			RelayOnly:          row.RelayOnly == 1,
 			RelayCount:         relayCounts[row.ID],
 			AcceptProxy:        row.AcceptProxyProtocol == 1,
+			BlockCNSource:      row.BlockCNSource == 1,
 			Whitelist:          row.RelayWhitelist == 1,
 			WhitelistExtra:     row.WhitelistExtra,
 			Enabled:            row.Enabled == 1,
@@ -805,6 +809,10 @@ func (h *Handler) inboundSave(w http.ResponseWriter, r *http.Request, update boo
 		Extra:              json.RawMessage(strings.TrimSpace(req.Extra)),
 
 		AcceptProxyProtocol: req.AcceptProxyProtocol,
+		BlockCNSource:       row.BlockCNSource == 1,
+	}
+	if req.BlockCNSource != nil {
+		in.BlockCNSource = *req.BlockCNSource
 	}
 	if req.OutboundIPStrategy != nil {
 		in.OutboundIPStrategy = *req.OutboundIPStrategy
@@ -837,6 +845,10 @@ func (h *Handler) inboundSave(w http.ResponseWriter, r *http.Request, update boo
 	}
 	wasMuxed := update && row.MuxPort > 0
 	willMux := inboundEligibleForMux(in, k.KernelType, mux)
+	if err := validateSourceFilterSupport(k.KernelType, k.Version, in.BlockCNSource, willMux); err != nil {
+		response.WriteJSON(w, response.ErrDefault(err.Error()))
+		return
+	}
 	if req.RelayWhitelist && !willMux && strings.TrimSpace(node.NftError) != "" {
 		// The agent stops a whitelisted kernel it cannot protect via nftables.
 		response.WriteJSON(w, response.ErrDefault("该服务器无法使用入站白名单："+node.NftError))
@@ -1666,7 +1678,14 @@ func (h *Handler) buildKernelApplyPayloadWith(k *model.NodeKernel, realmOverride
 			return nil, "", err
 		}
 		muxed := mux != nil && mux.Enabled == 1 && row.MuxPort > 0 && inboundEligibleForMux(in, k.KernelType, mux)
+		if err := validateSourceFilterSupport(k.KernelType, k.Version, in.BlockCNSource, muxed); err != nil {
+			return nil, "", err
+		}
 		if muxed {
+			// The local SNI mux forwards the peer address only on this route.
+			if in.BlockCNSource {
+				in.AcceptProxyProtocol = true
+			}
 			in.Listen = "127.0.0.1"
 			in.Port = row.MuxPort
 		}
@@ -1918,6 +1937,18 @@ func snellServes(version string, client int) error {
 	return nil
 }
 
+func validateSourceFilterSupport(kernelType, version string, enabled, muxed bool) error {
+	if enabled && kernelType == kernel.TypeSingbox {
+		if muxed {
+			return errors.New("sing-box 端口复用无法获取来源 IP，请改用独立端口")
+		}
+		if versionBelow(version, 1, 11) {
+			return errors.New("屏蔽中国大陆来源 IP 需要 sing-box 1.11 及以上")
+		}
+	}
+	return nil
+}
+
 // checkKernelVersionFits refuses to install a kernel version that cannot
 // serve an existing inbound: a Snell binary older than the protocol version
 // the inbound advertises, or a sing-box before 1.14 under inbounds that need
@@ -1928,6 +1959,9 @@ func (h *Handler) checkKernelVersionFits(kernelID int64, kernelType, version str
 		return err
 	}
 	for _, row := range rows {
+		if err := validateSourceFilterSupport(kernelType, version, row.BlockCNSource == 1, row.MuxPort > 0); err != nil {
+			return fmt.Errorf("入站 %s：%w", row.Name, err)
+		}
 		if err := validateOutboundIPVersion(kernelType, version, row.OutboundIPStrategy); err != nil {
 			return fmt.Errorf("入站 %s：%v", row.Name, err)
 		}
