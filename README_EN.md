@@ -87,6 +87,8 @@ Select `1. Install Panel`, then visit `http://<SERVER_IP>:6366`:
 
 ### 2. Connect Servers (Node Agent)
 
+**Quick enrollment in this fork**. Build both the frontend and backend from this branch. Under **Servers → Quick enroll**, admins can generate a time-limited command for multiple Linux hosts. It creates each server and detects public IPv4 and IPv6 addresses automatically. The upstream installer above installs the official build without this extension.
+
 Open **Servers → New Server** in the panel and run the generated install command on your target Linux server (supports both `systemd` and Docker container deployment).
 
 ### 3. Try the Live Demo

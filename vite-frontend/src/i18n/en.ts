@@ -3,6 +3,26 @@
  * Supports `{var}` placeholder interpolation via `t(key, vars)`.
  */
 export const EN_DICT: Record<string, string> = {
+  一键接入: "Quick enroll",
+  "在多台 Linux 服务器上以 root 执行同一条命令，自动识别主机名和公网 IPv4 / IPv6。":
+    "Run the same command as root on your Linux servers. Hostnames and public IPv4 / IPv6 addresses are detected automatically.",
+  "最多接入（台）": "Server limit",
+  接入有效期: "Valid for",
+  "{n} 分钟": "{n} min",
+  "{n} 小时": "{n} hr",
+  生成接入命令: "Generate command",
+  "命令包含接入码，请勿公开。刷新或生成新命令后无法再次查看。":
+    "Keep this code private. Copy it before reloading or generating another command.",
+  接入记录: "Enrollment codes",
+  暂无有效命令: "No active codes",
+  当前命令: "Current",
+  "已接入 {used}/{limit} 台": "{used}/{limit} enrolled",
+  "{time} 到期": "Expires {time}",
+  "停用、到期或面板重启后，命令失效，已接入的服务器不受影响。":
+    "Revocation, expiration or a panel restart invalidates the code. Enrolled servers remain connected.",
+  无法刷新接入记录: "Could not refresh enrollment codes",
+  生成失败: "Could not generate command",
+  停用失败: "Could not revoke code",
   入口自动切换: "Entry Failover",
   入口域名: "Entry hostname",
   "TCP 探测端口": "TCP probe port",

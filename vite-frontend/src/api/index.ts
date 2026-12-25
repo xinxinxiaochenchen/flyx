@@ -189,6 +189,21 @@ export interface NodeBatchDeleteResult {
 /** `uninstall` also removes the agent and what it installed on the server. */
 export const deleteNode = (id: number, uninstall = false) =>
   Network.post<NodeDeleteResult>("/node/delete", { id, uninstall });
+export interface EnrollmentGrant {
+  id: string;
+  limit: number;
+  used: number;
+  expires: number;
+}
+export const issueEnrollment = (limit: number, minutes: number) =>
+  Network.post<{ id: string; command: string; expires: number }>(
+    "/node/enroll/issue",
+    { limit, minutes },
+  );
+export const listEnrollments = () =>
+  Network.post<EnrollmentGrant[]>("/node/enroll/list");
+export const revokeEnrollment = (id: string) =>
+  Network.post("/node/enroll/revoke", { id });
 export interface NodeInstallCommands {
   script: string;
   docker: string;

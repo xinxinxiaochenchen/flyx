@@ -87,6 +87,8 @@ curl -L https://github.com/A-1024/flyx/releases/latest/download/panel_install.sh
 
 ### 2. 接入服务器（Node Agent）
 
+**本 Fork 新增批量接入**。使用本分支源码构建前后端后，管理员可以在 **服务器 → 一键接入** 生成限时命令。复制到一台或多台 Linux 机器执行，自动创建服务器并识别公网 IPv4 / IPv6，无需预填地址。详见 [接入说明](doc/guide/servers.md#一键接入)。上方的上游安装脚本安装的是官方版本，不包含此扩展。
+
 在面板 **服务器** 页点击「新建服务器」，复制自动生成的安装命令到目标服务器执行即可上线（支持 systemd 与 Docker 容器化部署）。
 
 ### 3. 在线体验

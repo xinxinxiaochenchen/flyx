@@ -1,5 +1,6 @@
 import type { InstallRequest } from "@/pages/inbound/kernel-panel";
 
+import { Terminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -7,6 +8,7 @@ import { getStoredValue, setStoredValue } from "@/utils/identity-storage";
 import { AnimatedPage } from "@/components/animated-page";
 import { PageHeader, PageTabs } from "@/components/page-kit";
 import { useI18n } from "@/i18n";
+import { EnrollmentModal } from "@/pages/node/enrollment-modal";
 import NodePage from "@/pages/node";
 import { KernelsTab } from "@/pages/node/kernels-tab";
 import { NodeMonitorDetail } from "@/pages/monitor";
@@ -34,6 +36,7 @@ function readTab(): NodeTab {
 /** Servers and the kernels installed on them. */
 export default function NodeHubPage() {
   const { t } = useI18n();
+  const [enrolling, setEnrolling] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const state = (location.state ?? {}) as NodeHubState;
@@ -71,8 +74,19 @@ export default function NodeHubPage() {
               )
             : t("装了 agent 的服务器：实时状态、监控和管理都在这里")
         }
+        primary={
+          tab === "nodes" && monitorNode === null && !import.meta.env.VITE_DEMO
+            ? {
+                key: "enroll",
+                label: t("一键接入"),
+                icon: <Terminal className="size-4" />,
+                onPress: () => setEnrolling(true),
+              }
+            : undefined
+        }
         title={t("服务器")}
       />
+      <EnrollmentModal open={enrolling} onChange={setEnrolling} />
       <PageTabs
         tabs={[
           { key: "nodes", label: t("服务器") },

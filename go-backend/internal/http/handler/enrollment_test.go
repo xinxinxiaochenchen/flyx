@@ -1,0 +1,111 @@
+package handler
+
+import (
+	"crypto/sha256"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+
+	"go-backend/internal/auth"
+)
+
+func TestEnrollment(t *testing.T) {
+	router, h, repo, secret := setupUsersTestRouter(t)
+	const base = "/api/v1/node/enroll/"
+	admin, err := auth.GenerateToken(1, "admin_user", 0, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = repo.UpsertConfig("ip", "https://panel.example.org/api/v1", 0); err != nil {
+		t.Fatal(err)
+	}
+	options := map[string]int{"minutes": 60, "limit": 2}
+	if postJSON(t, router, "", base+"issue", options).Code == 0 {
+		t.Fatal("anonymous issue")
+	}
+	if postJSON(t, router, admin, base+"issue", map[string]int{"minutes": 1, "limit": 101}).Code == 0 {
+		t.Fatal("limit")
+	}
+	issue := func() (string, string) {
+		t.Helper()
+		r := postJSON(t, router, admin, base+"issue", options)
+		if r.Code != 0 {
+			t.Fatal(r.Msg)
+		}
+		data := r.Data.(map[string]interface{})
+		cmd := data["command"].(string)
+		code := regexp.MustCompile("[0-9a-f]{64}").FindString(cmd)
+		if code == "" || strings.Contains(cmd, admin) || !strings.Contains(cmd, "https://panel.example.org"+base+"install.sh") {
+			t.Fatal("unexpected command")
+		}
+		return code, data["id"].(string)
+	}
+	reg := func(code, proof, ips string) *httptest.ResponseRecorder {
+		form := url.Values{"proof": {proof}, "name": {"test-vps"}, "addresses": {ips}}
+		r := httptest.NewRequest("POST", base+"register", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("Authorization", "Join "+code)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		return w
+	}
+	code, id := issue()
+	proof := randomToken(32)
+	if reg(randomToken(32), proof, "1.1.1.1").Code != 403 || reg(code, proof, "127.0.0.1 10.0.0.1 ::1").Code != 400 {
+		t.Fatal("invalid admission")
+	}
+	first := reg(code, proof, "2606:4700:4700::1111")
+	if first.Code != 200 || len(first.Body.String()) != 32 {
+		t.Fatalf("registration status %d", first.Code)
+	}
+	if first.Body.String() != reg(code, proof, "8.8.8.8").Body.String() {
+		t.Fatal("retry changed identity")
+	}
+	node, err := repo.GetNodeBySecret(first.Body.String())
+	if err != nil || node == nil || node.ServerIP != "2606:4700:4700::1111" || node.ServerIPV4.Valid {
+		t.Fatal("IPv6 only")
+	}
+	var wg sync.WaitGroup
+	results := make(chan int, 10)
+	for range 10 {
+		wg.Add(1)
+		go func() { defer wg.Done(); results <- reg(code, randomToken(32), "1.1.1.1 2606:4700:4700::1111").Code }()
+	}
+	wg.Wait()
+	close(results)
+	successes := 0
+	for status := range results {
+		if status == 200 {
+			successes++
+		} else if status != 409 {
+			t.Fatal(status)
+		}
+	}
+	if successes != 1 {
+		t.Fatal("quota race", successes)
+	}
+	list := postJSON(t, router, admin, base+"list", nil).Data.([]interface{})
+	item := list[0].(map[string]interface{})
+	if len(item) != 4 || item["used"] != float64(2) {
+		t.Fatal("list output")
+	}
+	postJSON(t, router, admin, base+"revoke", map[string]string{"id": id})
+	if reg(code, proof, "1.1.1.1").Code != 403 {
+		t.Fatal("revoked")
+	}
+	code, _ = issue()
+	h.enrollment.grants[sha256.Sum256([]byte(code))].Expires = 1
+	if reg(code, proof, "1.1.1.1").Code != 403 {
+		t.Fatal("expired")
+	}
+	t.Setenv("FLYX_ENROLL_LOCAL", "1")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, base+"install.sh", nil))
+	if !strings.Contains(w.Body.String(), "https://panel.example.org/downloads/3.12.2/agent-") || strings.Contains(w.Body.String(), code) {
+		t.Fatal("local agent script")
+	}
+}

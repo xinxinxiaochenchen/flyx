@@ -30,7 +30,8 @@ import (
 )
 
 type Handler struct {
-	repo *repo.Repository
+	enrollment enrollmentStore
+	repo       *repo.Repository
 	// pingSlots keeps each node's TcpPing commands within the agent's limit.
 	pingSlots       *nodePingSlots
 	jwtSecret       string
@@ -276,6 +277,11 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/user/subscription/reset", h.userSubscriptionReset)
 	mux.HandleFunc("/api/v1/user/subscription/traffic", h.userSubscriptionTraffic)
 	mux.HandleFunc("/api/v1/node/list", h.nodeList)
+	mux.HandleFunc("/api/v1/node/enroll/issue", h.enrollmentAdmin)
+	mux.HandleFunc("/api/v1/node/enroll/list", h.enrollmentAdmin)
+	mux.HandleFunc("/api/v1/node/enroll/revoke", h.enrollmentAdmin)
+	mux.HandleFunc("/api/v1/node/enroll/register", h.enrollmentRegister)
+	mux.HandleFunc("/api/v1/node/enroll/install.sh", h.enrollmentScript)
 	mux.HandleFunc("/api/v1/node/create", h.nodeCreate)
 	mux.HandleFunc("/api/v1/node/update", h.nodeUpdate)
 	mux.HandleFunc("/api/v1/node/delete", h.nodeDelete)
