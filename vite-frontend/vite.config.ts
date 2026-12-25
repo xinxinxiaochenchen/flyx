@@ -10,15 +10,15 @@ export default defineConfig({
     VitePWA({
       // No service worker for the online demo.
       disable: process.env.VITE_DEMO === "true",
-      registerType: "prompt",
+      registerType: "autoUpdate",
       injectRegister: "auto",
       includeAssets: ["favicon.ico", "apple-touch-icon.png"],
       manifest: {
         name: "FLYX",
         short_name: "FLYX",
         description: "FLYX forwarding management panel",
-        theme_color: "#0a0a0a",
-        background_color: "#ffffff",
+        theme_color: "#edf2f8",
+        background_color: "#edf2f8",
         display: "standalone",
         start_url: "/",
         scope: "/",
@@ -42,6 +42,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: "/index.html",
         // The status page is served by the backend (a theme), not this app.
         navigateFallbackDenylist: [/^\/status(\/|$)/],
