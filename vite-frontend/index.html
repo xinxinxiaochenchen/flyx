@@ -5,7 +5,8 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#edf2f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090c14" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="FLYX" />
@@ -144,24 +145,24 @@
     <style>
       /* 防止页面闪烁的基础样式 */
       :root {
-        --toaster-bg: #ffffff;
-        --toaster-color: #000000;
-        --toaster-border: #e5e7eb;
+        --toaster-bg: rgba(255, 255, 255, 0.82);
+        --toaster-color: #0f172a;
+        --toaster-border: rgba(255, 255, 255, 0.72);
       }
       
       html.dark {
-        --toaster-bg: #374151;
-        --toaster-color: #ffffff;
-        --toaster-border: #4b5563;
+        --toaster-bg: rgba(28, 33, 46, 0.82);
+        --toaster-color: #f1f5f9;
+        --toaster-border: rgba(255, 255, 255, 0.14);
       }
       
       /* 默认浅色主题样式 */
       body {
         margin: 0;
         padding: 0;
-        background-color: #ffffff;
-        color: #000000;
-        transition: background-color 0.2s ease, color 0.2s ease;
+        background-color: #edf2f8;
+        color: #0f172a;
+        transition: background-color 0.25s ease, color 0.25s ease;
         /* 禁用弹性滚动 */
         overscroll-behavior: none;
         -webkit-overflow-scrolling: touch;
@@ -169,13 +170,13 @@
       
       /* 暗色主题样式 */
       html.dark body {
-        background-color: #000000;
-        color: #ffffff;
+        background-color: #080b12;
+        color: #f1f5f9;
       }
       
       #root {
         min-height: 100vh;
-        background-color: inherit;
+        background-color: transparent;
         /* 确保根元素也禁用弹性滚动 */
         overscroll-behavior: none;
       }
@@ -197,26 +198,15 @@
       
       /* 确保在主题切换时平滑过渡 */
       html {
-        transition: color-scheme 0.2s ease;
+        transition: color-scheme 0.25s ease;
         /* 禁用整个页面的弹性滚动 */
         overscroll-behavior: none;
       }
       
       /* 防止布局切换时的闪屏 */
-      .h5-mode #root {
-        background-color: #ffffff;
-      }
-      
-      .h5-mode.dark #root {
-        background-color: #000000;
-      }
-      
+      .h5-mode #root,
       .pc-mode #root {
-        background-color: #ffffff;
-      }
-      
-      .pc-mode.dark #root {
-        background-color: #000000;
+        background-color: transparent;
       }
             
       /* 移动端滚动优化 */

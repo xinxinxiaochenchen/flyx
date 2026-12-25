@@ -89,15 +89,15 @@ function RowGroup({
   return (
     <section>
       {title && (
-        <h2 className="list-group-title border-b border-divider px-1 pb-1.5 text-xs font-medium text-default-500">
+        <h2 className="list-group-title px-2 pb-2 text-xs font-medium text-default-500">
           {title}
         </h2>
       )}
-      <div className="phone-card divide-y divide-divider border-b border-divider">
+      <div className="phone-card phone-card-fill divide-y divide-divider overflow-hidden rounded-2xl border">
         {items.map((item) => (
           <button
             key={item.key}
-            className={`list-row flex w-full items-center gap-3 px-1 text-left transition-colors hover:bg-default-50 ${tiles ? "py-2.5" : "py-3"}`}
+            className={`list-row flex w-full items-center gap-3 px-4 text-left transition-colors hover:bg-white/50 dark:hover:bg-white/[0.04] ${tiles ? "py-3" : "py-3.5"}`}
             type="button"
             onClick={item.onPress}
           >

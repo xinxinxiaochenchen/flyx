@@ -79,9 +79,9 @@ export function Input({
     >
       <div
         className={cn(
-          "relative flex items-center rounded-md transition-[border-color,box-shadow] duration-150",
+          "relative flex items-center rounded-xl transition-[border-color,box-shadow,background-color] duration-150",
           variant === "bordered"
-            ? "border border-input focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25"
+            ? "liquid-glass-input border"
             : "",
           isInvalid && variant === "bordered"
             ? "border-danger focus-within:border-danger focus-within:ring-danger/20"
@@ -97,7 +97,7 @@ export function Input({
           className={cn(
             inputSizeClass(size),
             variant === "bordered"
-              ? "border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              ? "border-0 bg-transparent shadow-none backdrop-blur-none focus-visible:ring-0 focus-visible:ring-offset-0"
               : isInvalid
                 ? "border-danger focus-visible:border-danger focus-visible:ring-danger/20"
                 : "",

@@ -41,7 +41,7 @@ export function Table({
     <TableStyleContext.Provider value={style}>
       <div
         className={cn(
-          "desktop-scrollbar w-full overflow-auto rounded-md",
+          "desktop-scrollbar w-full overflow-auto rounded-2xl",
           classNames?.wrapper,
         )}
       >
@@ -185,7 +185,7 @@ export const TableRow = React.forwardRef<
     <tr
       ref={ref}
       className={cn(
-        "border-b border-divider transition-colors hover:bg-default-50/70 last:border-b-0",
+        "border-b border-divider transition-colors hover:bg-white/55 dark:hover:bg-white/[0.04] last:border-b-0",
         trClassName,
         className,
       )}

@@ -221,34 +221,40 @@ export default function AdminLayout({
 
   return (
     <div
-      className={`desktop-shell flex bg-background ${isMobile ? "min-h-screen" : "h-screen overflow-hidden"}`}
+      className={`desktop-shell flex bg-transparent ${isMobile ? "min-h-screen" : "h-screen overflow-hidden"}`}
     >
       {/* 移动端遮罩层 */}
       {isMobile && mobileMenuVisible && (
         <button
           aria-label={t("关闭菜单")}
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] animate-in fade-in-0 duration-200"
+          className="fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-md animate-in fade-in-0 duration-200 dark:bg-black/55"
           type="button"
           onClick={hideMobileMenu}
         />
       )}
 
-      {/* 左侧菜单栏：极淡底色与主区域拉开层次 */}
+      {/* 左侧悬浮液态玻璃菜单栏 */}
       <aside
         className={`
-        ${isMobile ? "fixed top-0 left-0 h-screen" : "relative h-full"}
-        ${isMobile && !mobileMenuVisible ? "-translate-x-full" : "translate-x-0"}
-        ${isMobile ? "w-60" : collapsed ? "w-16" : "w-56"}
-        z-50 flex flex-shrink-0 flex-col border-r border-divider bg-default-50/70 dark:bg-default-50/40
+        ${
+          isMobile
+            ? "fixed top-2 bottom-2 left-2 rounded-[22px]"
+            : "relative my-3 ml-3 h-[calc(100%-1.5rem)] rounded-[22px]"
+        }
+        ${isMobile && !mobileMenuVisible ? "-translate-x-[calc(100%+1rem)]" : "translate-x-0"}
+        ${isMobile ? "w-64" : collapsed ? "w-[4.5rem]" : "w-60"}
+        liquid-glass-sidebar z-50 flex flex-shrink-0 flex-col
         transition-[width,transform] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]`}
       >
         {/* Logo 区域 */}
         <div
-          className={`flex h-14 items-center overflow-hidden whitespace-nowrap ${collapsed ? "justify-center px-0" : "px-5"}`}
+          className={`flex h-16 items-center overflow-hidden whitespace-nowrap ${collapsed ? "justify-center px-0" : "px-5"}`}
         >
-          <BrandLogo className="h-6 w-6 flex-shrink-0" size={24} />
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-white/70 dark:bg-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] dark:ring-white/15">
+            <BrandLogo className="h-5 w-5 flex-shrink-0" size={20} />
+          </span>
           {!collapsed && (
-            <span className="ml-2.5 truncate text-[15px] font-semibold text-foreground">
+            <span className="ml-3 truncate text-[15px] font-semibold tracking-tight text-foreground">
               {siteConfig.name}
             </span>
           )}
@@ -256,12 +262,12 @@ export default function AdminLayout({
 
         {/* 菜单导航 */}
         <nav
-          className="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-3 scrollbar-hide"
+          className="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2 scrollbar-hide"
           data-indicator={
             navPill ? (navMoving ? "moving" : "ready") : undefined
           }
         >
-          <ul ref={navListRef} className="relative space-y-0.5">
+          <ul ref={navListRef} className="relative space-y-1">
             {navPill && (
               <span
                 aria-hidden
@@ -283,24 +289,28 @@ export default function AdminLayout({
                 <li key={item.path} className="relative z-10">
                   {item.section &&
                     (collapsed ? (
-                      <div className="mx-2 my-2 border-t border-divider" />
+                      <div className="mx-2 my-2.5 border-t border-divider" />
                     ) : (
-                      <div className="px-2 pb-1 pt-4 text-xs text-default-400">
+                      <div className="px-2.5 pb-1 pt-4 text-[11px] font-medium tracking-wider text-default-400">
                         {item.section}
                       </div>
                     ))}
                   <button
                     aria-current={isActive ? "page" : undefined}
-                    className={`flex h-9 w-full items-center rounded-lg text-left text-sm transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${collapsed ? "justify-center" : "gap-2.5 px-2.5"} ${
+                    className={`flex h-9 w-full items-center rounded-xl text-left text-[13.5px] transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${collapsed ? "justify-center" : "gap-2.5 px-3"} ${
                       isActive
-                        ? `${navPill ? "" : "bg-default-200 dark:bg-default-100 "}font-medium text-foreground`
-                        : "text-default-500 hover:bg-default-200/50 hover:text-foreground dark:hover:bg-default-100/50"
+                        ? `${navPill ? "" : "bg-white/80 dark:bg-white/12 "}font-medium text-foreground`
+                        : "text-default-500 hover:bg-white/50 hover:text-foreground dark:hover:bg-white/[0.06]"
                     }`}
                     title={collapsed ? item.label : undefined}
                     type="button"
                     onClick={() => handleMenuClick(item.path)}
                   >
-                    <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center">
+                    <span
+                      className={`flex h-4 w-4 flex-shrink-0 items-center justify-center transition-colors ${
+                        isActive ? "text-primary" : ""
+                      }`}
+                    >
                       {item.icon}
                     </span>
                     {!collapsed && (
@@ -314,7 +324,7 @@ export default function AdminLayout({
         </nav>
 
         {/* 底部：账号、退出、语言、主题、版本和折叠 */}
-        <div className="mt-auto flex flex-shrink-0 flex-col gap-1 overflow-hidden whitespace-nowrap border-t border-divider/60 px-3 py-3">
+        <div className="mt-auto flex flex-shrink-0 flex-col gap-1 overflow-hidden whitespace-nowrap border-t border-divider px-3 py-3">
           {!isMobile &&
             [
               // Password, passkeys and GitHub live on the account page.
@@ -335,16 +345,19 @@ export default function AdminLayout({
             ].map((a) => (
               <button
                 key={a.key}
-                className={`flex h-8 items-center rounded-lg text-sm transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${collapsed ? "justify-center" : "gap-2.5 px-2.5"} ${
+                className={`flex h-8.5 items-center rounded-xl text-[13px] transition-[color,background-color,transform] duration-150 active:scale-[0.98] ${collapsed ? "justify-center" : "gap-2.5 px-3"} ${
                   a.active
-                    ? "bg-default-200 font-medium text-foreground dark:bg-default-100"
-                    : "text-default-500 hover:bg-default-200/50 hover:text-foreground dark:hover:bg-default-100/50"
+                    ? "bg-white/85 font-medium text-foreground shadow-xs ring-1 ring-white/70 dark:bg-white/12 dark:ring-white/15"
+                    : "text-default-500 hover:bg-white/50 hover:text-foreground dark:hover:bg-white/[0.06]"
                 }`}
                 title={a.label}
                 type="button"
                 onClick={a.onPress}
               >
-                <a.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <a.icon
+                  className={`h-4 w-4 shrink-0 ${a.active ? "text-primary" : ""}`}
+                  strokeWidth={1.75}
+                />
                 {!collapsed && <span>{a.label}</span>}
               </button>
             ))}
@@ -355,21 +368,21 @@ export default function AdminLayout({
               <VersionFooter
                 containerClassName="min-w-0"
                 poweredClassName="hidden"
-                updateBadgeClassName="ml-1.5 text-foreground"
+                updateBadgeClassName="ml-1.5 text-primary"
                 version={siteConfig.version}
                 versionClassName="truncate text-xs text-default-400"
               />
             )}
             <div
-              className={`flex items-center ${collapsed ? "w-full flex-col gap-1" : "gap-0.5"}`}
+              className={`flex items-center ${collapsed ? "w-full flex-col gap-1" : "gap-1"}`}
             >
               <LanguageToggle
-                className={collapsed ? "h-8 w-full rounded-lg" : undefined}
+                className={collapsed ? "h-8 w-full rounded-xl" : "rounded-lg"}
                 variant="icon"
               />
               <button
                 aria-label={isDark ? t("切换到浅色模式") : t("切换到深色模式")}
-                className={`flex flex-shrink-0 items-center justify-center text-default-400 transition-[color,background-color,transform] duration-150 hover:bg-default-200/60 hover:text-foreground active:scale-90 dark:hover:bg-default-100 ${collapsed ? "h-8 w-full rounded-lg" : "h-7 w-7 rounded-md"}`}
+                className={`flex flex-shrink-0 items-center justify-center text-default-400 transition-[color,background-color,transform] duration-150 hover:bg-white/60 hover:text-foreground active:scale-90 dark:hover:bg-white/10 ${collapsed ? "h-8 w-full rounded-xl" : "h-7 w-7 rounded-lg"}`}
                 title={isDark ? t("切换到浅色模式") : t("切换到深色模式")}
                 type="button"
                 onClick={() => setMode(isDark ? "light" : "dark")}
@@ -383,7 +396,7 @@ export default function AdminLayout({
               {!isMobile && (
                 <button
                   aria-label={collapsed ? t("展开菜单") : t("收起菜单")}
-                  className={`flex flex-shrink-0 items-center justify-center text-default-400 transition-[color,background-color,transform] duration-150 hover:bg-default-200/60 hover:text-foreground active:scale-90 dark:hover:bg-default-100 ${collapsed ? "h-8 w-full rounded-lg" : "h-7 w-7 rounded-md"}`}
+                  className={`flex flex-shrink-0 items-center justify-center text-default-400 transition-[color,background-color,transform] duration-150 hover:bg-white/60 hover:text-foreground active:scale-90 dark:hover:bg-white/10 ${collapsed ? "h-8 w-full rounded-xl" : "h-7 w-7 rounded-lg"}`}
                   title={collapsed ? t("展开菜单") : t("收起菜单")}
                   type="button"
                   onClick={toggleCollapse}
@@ -405,17 +418,19 @@ export default function AdminLayout({
         className={`relative flex flex-1 flex-col ${isMobile ? "min-h-0" : "h-full overflow-hidden"}`}
       >
         {isMobile && (
-          <header className="flex h-12 items-center gap-2 border-b border-divider px-3">
+          <header className="liquid-glass sticky top-0 z-30 mx-2 mt-2 flex h-12 items-center gap-2.5 rounded-2xl px-3">
             <button
               aria-label={t("打开菜单")}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-foreground hover:bg-default-100 active:scale-95 transition-transform"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-foreground transition-all hover:bg-white/60 active:scale-95 dark:hover:bg-white/10"
               type="button"
               onClick={toggleMobileMenu}
             >
               <Menu className="h-5 w-5" strokeWidth={1.75} />
             </button>
             <BrandLogo className="h-5 w-5" size={20} />
-            <span className="text-sm font-semibold">{siteConfig.name}</span>
+            <span className="text-sm font-semibold tracking-tight">
+              {siteConfig.name}
+            </span>
           </header>
         )}
 

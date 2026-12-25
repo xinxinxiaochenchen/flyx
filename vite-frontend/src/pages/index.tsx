@@ -265,19 +265,26 @@ export default function IndexPage() {
 
   return (
     <div className="relative flex flex-col min-h-screen bg-mesh-gradient overflow-hidden">
+      {/* Subtle Apple Liquid Glass luminous ambient orbs */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(120,120,120,0.08),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.05),transparent_55%)]"
+        className="pointer-events-none absolute -top-32 left-1/2 h-[34rem] w-[48rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,113,227,0.14),rgba(125,211,252,0.08)_45%,transparent_72%)] blur-2xl dark:bg-[radial-gradient(ellipse_at_center,rgba(41,151,255,0.20),rgba(99,102,241,0.10)_45%,transparent_72%)]"
       />
-      <div className="fixed right-4 top-4 z-20 safe-top">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-40 right-[-10%] h-[28rem] w-[36rem] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(167,139,250,0.12),transparent_70%)] blur-3xl dark:bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),transparent_70%)]"
+      />
+      <div className="fixed right-5 top-5 z-20 safe-top">
         <LanguageToggle variant="pill" />
       </div>
-      <section className="flex flex-col items-center justify-center flex-1 w-full p-4 relative z-10">
-        <div className="ui-fade-in w-full max-w-[392px] px-2 sm:px-0">
-          <Card className="w-full rounded-2xl border border-divider bg-content1/90 p-1 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.1)] backdrop-blur-md dark:bg-default-50/90 dark:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]">
-            <CardHeader className="pb-1 pt-7 px-6 flex-col items-center">
-              <BrandLogo className="w-10 h-10 mb-3.5" size={40} />
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+      <section className="flex flex-col items-center justify-center flex-1 w-full p-5 relative z-10">
+        <div className="ui-fade-in w-full max-w-[408px] px-1 sm:px-0">
+          <Card className="liquid-glass-strong w-full rounded-[28px] p-1.5">
+            <CardHeader className="pb-1 pt-8 px-6 flex-col items-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[20px] bg-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_28px_-8px_rgba(15,23,42,0.16)] ring-1 ring-white/80 dark:bg-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_12px_30px_-8px_rgba(0,0,0,0.6)] dark:ring-white/15">
+                <BrandLogo className="w-9 h-9" size={36} />
+              </div>
+              <h1 className="text-[26px] font-semibold tracking-tight text-foreground">
                 {siteConfig.name}
               </h1>
               <p className="text-sm text-default-500 mt-1.5 text-center">
@@ -291,9 +298,8 @@ export default function IndexPage() {
                     <Input
                       autoComplete="username"
                       classNames={{
-                        inputWrapper:
-                          "bg-background border border-input h-10 rounded-lg",
-                        input: "text-sm font-medium",
+                        inputWrapper: "liquid-glass-input h-11 rounded-xl",
+                        input: "text-sm font-medium bg-transparent",
                       }}
                       errorMessage={errors.username}
                       isDisabled={loading}
@@ -311,9 +317,8 @@ export default function IndexPage() {
                     <Input
                       autoComplete="current-password"
                       classNames={{
-                        inputWrapper:
-                          "bg-background border border-input h-10 rounded-lg",
-                        input: "text-sm font-medium",
+                        inputWrapper: "liquid-glass-input h-11 rounded-xl",
+                        input: "text-sm font-medium bg-transparent",
                       }}
                       endContent={
                         <button
@@ -347,7 +352,8 @@ export default function IndexPage() {
                     />
 
                     <Button
-                      className="mt-1 h-10 rounded-lg bg-primary text-primary-foreground font-medium"
+                      className="mt-1.5 h-11 rounded-xl font-medium"
+                      color="primary"
                       disabled={loading}
                       isLoading={loading}
                       onPress={handleLogin}
@@ -362,7 +368,7 @@ export default function IndexPage() {
                 )}
                 {passkeyEnabled && (
                   <Button
-                    className="h-10 rounded-lg"
+                    className="h-11 rounded-xl"
                     disabled={loading}
                     variant="bordered"
                     onPress={() => void handlePasskeyLogin()}
@@ -372,11 +378,10 @@ export default function IndexPage() {
                 )}
                 {githubEnabled && (
                   <Button
-                    className={`h-10 rounded-lg ${
-                      passwordAllowed === false
-                        ? "bg-primary text-primary-foreground font-medium"
-                        : ""
+                    className={`h-11 rounded-xl ${
+                      passwordAllowed === false ? "font-medium" : ""
                     }`}
+                    color={passwordAllowed === false ? "primary" : "default"}
                     disabled={loading}
                     variant={passwordAllowed === false ? "solid" : "bordered"}
                     onPress={() => void handleGithubLogin()}
@@ -399,7 +404,7 @@ export default function IndexPage() {
                   // The status page is a separate app (a theme) the panel
                   // serves at /status/, not a route of this one.
                   <a
-                    className="text-center text-sm text-default-500 transition-colors hover:text-foreground"
+                    className="text-center text-sm text-default-500 transition-colors hover:text-primary"
                     href="/status/"
                   >
                     {t("查看服务器状态 →")}
@@ -412,9 +417,9 @@ export default function IndexPage() {
 
         {/* 版权信息 - 文档流底部，避免矮屏遮挡登录卡片 */}
         <VersionFooter
-          containerClassName="relative z-10 w-full text-center py-4 safe-bottom"
+          containerClassName="relative z-10 w-full text-center py-5 safe-bottom"
           poweredClassName="text-xs text-default-400"
-          updateBadgeClassName="ml-1.5 text-foreground"
+          updateBadgeClassName="ml-1.5 text-primary"
           version={isWebView ? siteConfig.app_version : siteConfig.version}
           versionClassName="text-xs text-default-400 mt-1"
         />
@@ -422,9 +427,9 @@ export default function IndexPage() {
         {/* 验证码弹层 */}
         {showCaptcha && siteKey && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
-            {/* 背景遮罩层 - 模糊效果，暗黑模式下更深 */}
+            {/* 背景遮罩层 - 液态玻璃柔焦 */}
             <button
-              className="absolute inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm captcha-backdrop-enter"
+              className="absolute inset-0 bg-slate-950/30 dark:bg-black/65 backdrop-blur-md captcha-backdrop-enter"
               type="button"
               onClick={() => {
                 setShowCaptcha(false);
@@ -438,7 +443,7 @@ export default function IndexPage() {
               }}
             />
             {/* 验证码容器 */}
-            <div className="mb-4 relative z-50 rounded-xl border border-divider bg-content1 p-6 shadow-xl">
+            <div className="liquid-glass-strong mb-4 relative z-50 rounded-[24px] p-6">
               <div className="mb-4 text-center text-sm font-medium text-foreground">
                 {t("请完成安全验证")}
               </div>

@@ -19,10 +19,10 @@ import { useI18n } from "@/i18n";
 import { Segmented } from "@/pages/subscription/controls";
 import { formatTrafficAxis, formatTrafficCompact } from "@/utils/traffic";
 
-const DOWN = "#2563eb";
-const UP = "#ea580c";
-const DOWN_TEXT = "text-blue-700 dark:text-blue-400";
-const UP_TEXT = "text-orange-700 dark:text-orange-400";
+const DOWN = "#0071e3";
+const UP = "#ff7a2f";
+const DOWN_TEXT = "text-primary dark:text-primary-300";
+const UP_TEXT = "text-orange-600 dark:text-orange-400";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -204,7 +204,7 @@ export function TrafficHistoryChart({
         ).map(([label, value, color, textColor]) => (
           <div
             key={label}
-            className="rounded-xl bg-default-100/80 px-2.5 py-2 dark:bg-default-100/40"
+            className="rounded-xl border border-[var(--lg-border-hairline)] bg-white/55 px-3 py-2 shadow-[inset_0_1px_0_var(--lg-highlight)] dark:bg-white/[0.04]"
           >
             <div className="flex items-center gap-1.5 text-xs text-default-500">
               {color && (
@@ -276,7 +276,7 @@ export function TrafficHistoryChart({
                     if (!active || !p) return null;
 
                     return (
-                      <div className="rounded-xl border border-divider bg-content1 px-3 py-2 text-xs text-foreground shadow-lg">
+                      <div className="liquid-glass-strong rounded-2xl px-3.5 py-2.5 text-xs text-foreground">
                         <p className="font-medium">{p.long}</p>
                         <p className={`mt-1 tabular-nums ${DOWN_TEXT}`}>
                           {t("下载")} {formatTrafficCompact(p.down)}

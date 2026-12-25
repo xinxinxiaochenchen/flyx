@@ -281,10 +281,10 @@ export function InboundCard({
   return (
     <div
       aria-pressed={actions.selectMode ? selected : undefined}
-      className={`phone-card phone-card-fill group flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl border p-3.5 text-left transition-colors ${
+      className={`phone-card phone-card-fill liquid-glass-interactive group flex cursor-pointer flex-col justify-between gap-2.5 rounded-2xl border p-4 text-left hover:-translate-y-[1px] ${
         selected
-          ? "border-foreground bg-default-100"
-          : "border-divider bg-content1 hover:border-default-400"
+          ? "!border-primary/60 ring-2 ring-primary/15"
+          : "border-[var(--lg-border)]"
       }`}
       role="button"
       tabIndex={0}
@@ -403,9 +403,9 @@ export function InboundTable({
   const { t } = useI18n();
 
   return (
-    <div className="phone-card phone-card-fill desktop-scrollbar overflow-x-auto rounded-xl border border-divider bg-content1">
+    <div className="phone-card phone-card-fill desktop-scrollbar overflow-x-auto rounded-2xl border">
       <table className="w-full min-w-[700px] text-left text-xs">
-        <thead className="border-b border-divider bg-default-50/70 text-default-500">
+        <thead className="border-b border-divider bg-white/40 text-default-500 dark:bg-white/[0.03]">
           <tr>
             {actions.selectMode && <th className="w-9 px-3 py-2.5" />}
             <th className="px-3 py-2.5 font-medium">{t("节点")}</th>

@@ -47,12 +47,12 @@ export function PageHeader({
   return (
     <div className="mb-6 flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="page-title text-xl font-semibold tracking-tight">
+        <h1 className="page-title text-[22px] font-semibold tracking-tight text-foreground">
           {title}
         </h1>
         {description && (
           <p
-            className="mt-1 hidden truncate text-xs text-default-400 sm:block"
+            className="mt-1 hidden truncate text-xs text-default-500 sm:block"
             title={typeof description === "string" ? description : undefined}
           >
             {description}
@@ -225,7 +225,7 @@ export function PageToolbar({
       {(onSearch || hasTrailing) && (
         <div className="flex w-full items-center gap-2 lg:contents">
           {onSearch && (
-            <label className="page-search flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-divider px-2.5 transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 lg:order-1 lg:min-w-[10rem] lg:max-w-xs">
+            <label className="page-search liquid-glass-input flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 transition-[border-color,box-shadow,background-color] duration-150 lg:order-1 lg:min-w-[11rem] lg:max-w-xs">
               <Search className="h-4 w-4 shrink-0 text-default-400" />
               <input
                 className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-default-400"
@@ -254,7 +254,7 @@ export function PageToolbar({
                   <DropdownTrigger>
                     <button
                       aria-label={t("更多操作")}
-                      className="page-toolbar-more flex h-8 items-center gap-1 rounded-md px-2 text-sm text-default-500 transition-[color,background-color,transform] duration-150 hover:bg-default-100 hover:text-foreground active:scale-[0.97]"
+                      className="page-toolbar-more flex h-9 items-center gap-1 rounded-xl border border-[var(--lg-border)] bg-white/60 px-2.5 text-sm text-default-600 shadow-[inset_0_1px_0_var(--lg-highlight)] backdrop-blur-md transition-[color,background-color,transform] duration-150 hover:bg-white/85 hover:text-foreground active:scale-[0.97] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                       type="button"
                     >
                       <MoreHorizontal className="h-4 w-4" />
@@ -315,10 +315,10 @@ export function ToolbarButton({
 }) {
   return (
     <button
-      className={`toolbar-btn flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm transition-[color,background-color,transform] duration-150 active:scale-[0.97] ${
+      className={`toolbar-btn flex h-9 shrink-0 items-center gap-1 rounded-xl border px-3 text-sm transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97] ${
         active
-          ? "bg-default-100 font-medium text-foreground"
-          : "text-default-500 hover:bg-default-100 hover:text-foreground"
+          ? "border-primary/40 bg-primary/12 font-medium text-primary dark:bg-primary/20 dark:text-primary-300"
+          : "border-[var(--lg-border-hairline)] bg-white/55 text-default-600 backdrop-blur-sm hover:bg-white/85 hover:text-foreground dark:bg-white/[0.05] dark:hover:bg-white/[0.10]"
       }`}
       data-active={active ? "true" : undefined}
       type="button"
@@ -346,7 +346,7 @@ export function SelectionBar({
   const { t } = useI18n();
 
   return (
-    <div className="phone-sticky-bar sticky top-0 z-10 mb-2 flex flex-wrap items-center gap-2 border-b border-divider bg-background py-2">
+    <div className="phone-sticky-bar liquid-glass-strong sticky top-2 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-2xl px-3.5 py-2.5">
       <span className="text-sm text-default-600">
         {t("已选 {count} 个", { count })}
       </span>
@@ -483,7 +483,7 @@ export function ListGroup({
   return (
     <section>
       {title && (
-        <h2 className="list-group-title flex items-baseline gap-2 border-b border-divider px-2 pb-1.5 pt-5 text-xs font-medium text-default-500">
+        <h2 className="list-group-title flex items-baseline gap-2 px-2 pb-2 pt-5 text-xs font-medium text-default-500">
           {title}
           {count !== undefined && (
             <span className="text-xs font-normal text-default-400">
@@ -492,7 +492,7 @@ export function ListGroup({
           )}
         </h2>
       )}
-      <div className="flex flex-col">{children}</div>
+      <div className="list-group-body flex flex-col">{children}</div>
     </section>
   );
 }
@@ -505,7 +505,7 @@ export function EmptyHint({
   action?: PageAction;
 }) {
   return (
-    <div className="phone-card phone-card-fill flex flex-col items-center gap-3 rounded-xl border border-dashed border-divider bg-default-50/40 px-6 py-12 text-center text-sm text-default-400 dark:bg-default-50/20">
+    <div className="phone-card phone-card-fill flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--lg-border)] px-6 py-12 text-center text-sm text-default-500">
       <p className="max-w-md leading-relaxed">{text}</p>
       {action && (
         <Button
@@ -578,7 +578,7 @@ export function ViewModeSwitch<T extends string>({
   return (
     <div
       aria-label={ariaLabel}
-      className="view-mode-switch inline-flex h-8 shrink-0 items-center rounded-md border border-divider bg-default-50/70 p-0.5 dark:bg-default-100/40"
+      className="view-mode-switch liquid-glass-pill inline-flex h-9 shrink-0 items-center rounded-xl p-0.5"
       role="group"
     >
       {options.map((opt) => {
@@ -588,9 +588,9 @@ export function ViewModeSwitch<T extends string>({
           <button
             key={opt.key}
             aria-pressed={active}
-            className={`inline-flex h-7 items-center gap-1 rounded-[5px] px-2 text-xs transition-colors ${
+            className={`inline-flex h-7.5 items-center gap-1 rounded-[9px] px-2.5 text-xs transition-all duration-150 ${
               active
-                ? "bg-background font-medium text-foreground shadow-sm dark:bg-default-200"
+                ? "bg-white/90 font-medium text-foreground shadow-[0_2px_8px_-2px_rgba(15,23,42,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                 : "text-default-500 hover:text-foreground"
             }`}
             title={opt.label}
@@ -626,7 +626,7 @@ export function ToolbarSelect({
     <div className={`toolbar-select relative shrink-0 ${className}`}>
       <select
         aria-label={ariaLabel}
-        className="h-8 w-full appearance-none truncate rounded-md border border-transparent bg-transparent pl-2.5 pr-7 text-xs text-default-600 outline-none transition-colors hover:bg-default-100 hover:text-foreground focus:border-divider"
+        className="h-9 w-full appearance-none truncate rounded-xl border border-[var(--lg-border-hairline)] bg-white/55 pl-3 pr-7 text-xs text-default-600 backdrop-blur-sm outline-none transition-colors hover:bg-white/85 hover:text-foreground focus:border-primary/40 dark:bg-white/[0.05] dark:hover:bg-white/[0.10]"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -683,10 +683,10 @@ export function FilterPills<T extends string>({
           <button
             key={item.key || "__all__"}
             aria-pressed={active}
-            className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+            className={`inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all duration-150 ${
               active
-                ? "border-foreground bg-foreground text-background dark:border-default-300 dark:bg-default-200 dark:text-foreground"
-                : "border-divider bg-content1/70 text-default-600 hover:bg-default-100 hover:text-foreground"
+                ? "liquid-btn-primary"
+                : "border-[var(--lg-border)] bg-white/60 text-default-600 backdrop-blur-md shadow-[inset_0_1px_0_var(--lg-highlight)] hover:bg-white/90 hover:text-foreground dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
             }`}
             type="button"
             onClick={() => onChange(item.key)}
@@ -694,13 +694,7 @@ export function FilterPills<T extends string>({
             {item.tone && item.tone !== "default" && (
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  active
-                    ? item.tone === "success"
-                      ? "bg-background dark:bg-success"
-                      : item.tone === "warning"
-                        ? "bg-background dark:bg-warning"
-                        : "bg-background dark:bg-danger"
-                    : PILL_DOT[item.tone]
+                  active ? "bg-white" : PILL_DOT[item.tone]
                 }`}
               />
             )}
@@ -746,13 +740,13 @@ export function SummaryStrip({
     >
       {items.map((item) => {
         const interactive = Boolean(item.onPress);
-        const cls = `phone-card phone-card-fill rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+        const cls = `phone-card phone-card-fill liquid-glass-interactive rounded-2xl border px-4 py-3 text-left ${
           item.active
-            ? "border-foreground bg-default-100/80 dark:border-default-300 dark:bg-default-100/50"
-            : "border-divider bg-content1"
+            ? "!border-primary/50 ring-2 ring-primary/15"
+            : "border-[var(--lg-border)]"
         } ${
           interactive
-            ? "cursor-pointer hover:border-default-400"
+            ? "cursor-pointer hover:-translate-y-[1px]"
             : "cursor-default"
         }`;
 
@@ -840,10 +834,10 @@ export function WorkbenchLayout({
       >
         <button
           aria-pressed={value === ""}
-          className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+          className={`inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all ${
             value === ""
-              ? "border-foreground bg-foreground text-background dark:border-default-300 dark:bg-default-200 dark:text-foreground"
-              : "border-divider bg-content1 text-default-600"
+              ? "liquid-btn-primary"
+              : "border-[var(--lg-border)] bg-white/60 text-default-600 backdrop-blur-md dark:bg-white/[0.06]"
           }`}
           type="button"
           onClick={() => onChange("")}
@@ -858,10 +852,10 @@ export function WorkbenchLayout({
             <button
               key={item.key}
               aria-pressed={active}
-              className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all ${
                 active
-                  ? "border-foreground bg-foreground text-background dark:border-default-300 dark:bg-default-200 dark:text-foreground"
-                  : "border-divider bg-content1 text-default-600"
+                  ? "liquid-btn-primary"
+                  : "border-[var(--lg-border)] bg-white/60 text-default-600 backdrop-blur-md dark:bg-white/[0.06]"
               }`}
               type="button"
               onClick={() => onChange(item.key)}
@@ -870,13 +864,7 @@ export function WorkbenchLayout({
                 <span
                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                     active
-                      ? item.status === "bad"
-                        ? "bg-background dark:bg-danger"
-                        : item.status === "warn"
-                          ? "bg-background dark:bg-warning"
-                          : item.status === "ok"
-                            ? "bg-background dark:bg-success"
-                            : "bg-background dark:bg-default-500"
+                      ? "bg-white"
                       : STATUS_DOT[item.status]
                   }`}
                 />
@@ -891,9 +879,9 @@ export function WorkbenchLayout({
       {/* Desktop sticky sidebar */}
       <aside
         aria-label={navTitle}
-        className="hidden w-56 shrink-0 rounded-xl border border-divider bg-content1 p-2 lg:sticky lg:top-4 lg:block xl:w-60"
+        className="liquid-glass hidden w-56 shrink-0 rounded-2xl p-2.5 lg:sticky lg:top-4 lg:block xl:w-60"
       >
-        <div className="mb-1 flex items-center justify-between px-2 py-1 text-xs font-medium text-default-500">
+        <div className="mb-1.5 flex items-center justify-between px-2.5 py-1 text-xs font-medium text-default-500">
           <span className="truncate">{navTitle}</span>
           {navSummary && (
             <span className="shrink-0 tabular-nums text-default-400">
@@ -904,10 +892,10 @@ export function WorkbenchLayout({
         <div className="desktop-scrollbar max-h-[calc(100dvh-14rem)] space-y-0.5 overflow-y-auto pr-0.5">
           <button
             aria-pressed={value === ""}
-            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-all ${
               value === ""
-                ? "bg-foreground font-medium text-background dark:bg-default-200 dark:text-foreground"
-                : "text-default-700 hover:bg-default-100"
+                ? "liquid-btn-primary font-medium"
+                : "text-default-700 hover:bg-white/60 dark:hover:bg-white/[0.07]"
             }`}
             type="button"
             onClick={() => onChange("")}
@@ -922,10 +910,10 @@ export function WorkbenchLayout({
               <button
                 key={item.key}
                 aria-pressed={active}
-                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-all ${
                   active
-                    ? "bg-foreground font-medium text-background dark:bg-default-200 dark:text-foreground"
-                    : "text-default-700 hover:bg-default-100"
+                    ? "liquid-btn-primary font-medium"
+                    : "text-default-700 hover:bg-white/60 dark:hover:bg-white/[0.07]"
                 }`}
                 title={item.label}
                 type="button"
@@ -936,13 +924,7 @@ export function WorkbenchLayout({
                     <span
                       className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                         active
-                          ? item.status === "bad"
-                            ? "bg-background dark:bg-danger"
-                            : item.status === "warn"
-                              ? "bg-background dark:bg-warning"
-                              : item.status === "ok"
-                                ? "bg-background dark:bg-success"
-                                : "bg-background dark:bg-default-500"
+                          ? "bg-white"
                           : STATUS_DOT[item.status]
                       }`}
                     />

@@ -34,10 +34,10 @@ export function Segmented<T extends string>({
         <button
           key={k}
           aria-checked={value === k}
-          className={`rounded-xl border px-2 py-2 text-sm transition-all duration-150 active:scale-[0.98] ${
+          className={`rounded-xl border px-2.5 py-2 text-sm transition-all duration-150 active:scale-[0.98] ${
             value === k
-              ? "border-primary bg-primary-50 font-medium text-primary shadow-xs dark:bg-primary-900/30"
-              : "border-default-200 bg-content1 text-default-600 hover:border-default-400 dark:border-default-100"
+              ? "border-primary/50 bg-primary/12 font-medium text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:bg-primary/20 dark:text-primary-300"
+              : "border-[var(--lg-border-hairline)] bg-white/55 text-default-600 hover:border-[var(--lg-border-strong)] hover:bg-white/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.09]"
           }`}
           role="radio"
           type="button"
@@ -66,7 +66,7 @@ export function EditorTabs<T extends string>({
 }) {
   return (
     <div
-      className="grid gap-1 rounded-full bg-default-100/90 p-1 backdrop-blur-md"
+      className="liquid-glass-pill grid gap-1 rounded-full p-1"
       role="tablist"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
@@ -76,7 +76,7 @@ export function EditorTabs<T extends string>({
           aria-selected={value === t.key}
           className={`relative whitespace-nowrap rounded-full px-1 py-1.5 text-sm transition-all duration-150 active:scale-[0.98] ${
             value === t.key
-              ? "bg-content1 font-medium text-primary shadow-sm"
+              ? "bg-white/90 font-medium text-primary shadow-[0_2px_8px_-2px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
               : "text-default-500 hover:text-foreground"
           }`}
           role="tab"

@@ -21,14 +21,17 @@ export function Provider({ children }: ProvidersProps) {
           toastOptions={{
             duration: 2400,
             style: {
-              background: "var(--content1)",
+              background: "var(--toaster-bg)",
               color: "var(--foreground)",
-              border: "1px solid var(--divider)",
-              borderRadius: "10px",
-              padding: "10px 14px",
+              border: "1px solid var(--lg-border)",
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+              borderRadius: "16px",
+              padding: "10px 16px",
               boxShadow:
-                "0 8px 24px -4px rgb(0 0 0 / 0.12), 0 2px 6px -1px rgb(0 0 0 / 0.06)",
-              fontSize: "14px",
+                "inset 0 1px 0 0 var(--lg-highlight), var(--lg-shadow-float)",
+              fontSize: "13.5px",
+              fontWeight: 500,
             },
           }}
         />

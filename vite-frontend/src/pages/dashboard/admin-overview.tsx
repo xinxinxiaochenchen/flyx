@@ -195,22 +195,22 @@ function MetricCell({
 
   return (
     <button
-      className="group flex flex-col justify-between bg-content1 px-4 py-3.5 text-left transition-colors duration-150 hover:bg-default-50/80 active:bg-default-100/60"
+      className="group flex flex-col justify-between bg-transparent px-4 py-4 text-left transition-colors duration-150 hover:bg-white/45 active:bg-white/60 dark:hover:bg-white/[0.04] dark:active:bg-white/[0.07]"
       type="button"
       onClick={onPress}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-default-500">
-          <span className="text-default-400 transition-colors group-hover:text-foreground">
+          <span className="text-default-400 transition-colors group-hover:text-primary">
             {icon}
           </span>
           <span className="truncate">{label}</span>
         </span>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-default-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" />
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-default-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary" />
       </div>
 
-      <div className="mt-2 flex items-baseline gap-1">
-        <span className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+      <div className="mt-2.5 flex items-baseline gap-1.5">
+        <span className="text-[28px] font-semibold leading-none tabular-nums tracking-tight text-foreground">
           {value}
         </span>
         {total !== undefined && (
@@ -220,14 +220,14 @@ function MetricCell({
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
         <span
           className={`flex min-w-0 items-center gap-1.5 truncate ${
             footTone === "danger"
               ? "text-danger"
               : footTone === "warning"
                 ? "text-warning-600 dark:text-warning"
-                : "text-default-400"
+                : "text-default-500"
           }`}
         >
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`} />
@@ -258,14 +258,16 @@ function BentoCard({
 }) {
   return (
     <section
-      className={`phone-card phone-card-fill overflow-hidden rounded-xl border border-divider/80 bg-content1 shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${className}`}
+      className={`phone-card phone-card-fill overflow-hidden rounded-2xl border ${className}`}
     >
-      <div className="flex items-center gap-2 border-b border-divider/70 px-4 py-3">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <div className="flex items-center gap-2 border-b border-divider px-5 py-3.5">
+        <h2 className="text-[14.5px] font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
         {badge}
         {action && <div className="ml-auto">{action}</div>}
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -544,10 +546,10 @@ export function AdminOverview() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="page-title text-xl font-semibold tracking-tight">
+          <h1 className="page-title text-[22px] font-semibold tracking-tight text-foreground">
             {t("概览")}
           </h1>
-          <p className="mt-0.5 text-xs text-default-400">
+          <p className="mt-0.5 text-xs text-default-500">
             {new Date().toLocaleDateString(locale, {
               month: "long",
               day: "numeric",
@@ -556,9 +558,9 @@ export function AdminOverview() {
             {` · ${t("每 30 秒自动刷新")}`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            className="h-8 gap-1.5 text-xs"
+            className="h-8.5 gap-1.5 text-xs"
             isLoading={refreshing}
             size="sm"
             variant="flat"
@@ -568,7 +570,7 @@ export function AdminOverview() {
             {t("刷新")}
           </Button>
           <Button
-            className="h-8 gap-1.5 text-xs"
+            className="h-8.5 gap-1.5 text-xs"
             size="sm"
             variant="bordered"
             onPress={() => navigate("/config")}
@@ -581,40 +583,42 @@ export function AdminOverview() {
 
       {/* Health Status Banner */}
       {groups.length === 0 ? (
-        <div className="phone-card phone-card-fill flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider/80 bg-content1 px-4 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="phone-card phone-card-fill flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/15">
+              <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+            </span>
             <span className="text-sm font-medium text-foreground">
               {t("一切正常")}
             </span>
-            <span className="hidden text-xs text-default-400 sm:inline">
+            <span className="hidden text-xs text-default-500 sm:inline">
               {t("所有在线服务器、运行节点、中转线路和订阅状态均健康")}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1 text-xs">
             <button
-              className="rounded-md px-2.5 py-1 text-default-600 transition-colors hover:bg-default-100 hover:text-foreground"
+              className="rounded-full px-3 py-1 text-default-600 transition-colors hover:bg-white/65 hover:text-foreground dark:hover:bg-white/10"
               type="button"
               onClick={() => navigate("/node")}
             >
               {t("服务器")}
             </button>
             <button
-              className="rounded-md px-2.5 py-1 text-default-600 transition-colors hover:bg-default-100 hover:text-foreground"
+              className="rounded-full px-3 py-1 text-default-600 transition-colors hover:bg-white/65 hover:text-foreground dark:hover:bg-white/10"
               type="button"
               onClick={() => navigate("/inbound")}
             >
               {t("节点")}
             </button>
             <button
-              className="rounded-md px-2.5 py-1 text-default-600 transition-colors hover:bg-default-100 hover:text-foreground"
+              className="rounded-full px-3 py-1 text-default-600 transition-colors hover:bg-white/65 hover:text-foreground dark:hover:bg-white/10"
               type="button"
               onClick={() => navigate("/relay")}
             >
               {t("中转")}
             </button>
             <button
-              className="rounded-md px-2.5 py-1 text-default-600 transition-colors hover:bg-default-100 hover:text-foreground"
+              className="rounded-full px-3 py-1 text-default-600 transition-colors hover:bg-white/65 hover:text-foreground dark:hover:bg-white/10"
               type="button"
               onClick={() => navigate("/subscription")}
             >
@@ -623,8 +627,8 @@ export function AdminOverview() {
           </div>
         </div>
       ) : (
-        <section className="phone-card phone-card-fill overflow-hidden rounded-xl border border-warning-200 bg-content1 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-warning-900/50">
-          <div className="flex items-center gap-2 border-b border-divider/80 bg-warning-50/70 px-4 py-2.5 dark:bg-warning-950/25">
+        <section className="phone-card phone-card-fill overflow-hidden rounded-2xl border !border-warning/35">
+          <div className="flex items-center gap-2 border-b border-divider bg-warning/10 px-5 py-3">
             <AlertTriangle className="h-4 w-4 shrink-0 text-warning-600 dark:text-warning" />
             <h2 className="text-sm font-semibold text-foreground">
               {t("需要处理")}
@@ -647,7 +651,7 @@ export function AdminOverview() {
               return (
                 <button
                   key={g.kind}
-                  className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-default-50"
+                  className="group flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-white/45 dark:hover:bg-white/[0.04]"
                   title={hint}
                   type="button"
                   onClick={() => navigate(meta.path)}
@@ -659,13 +663,13 @@ export function AdminOverview() {
                     <span className="block text-sm font-medium text-foreground">
                       {t(meta.labelKey, { count: g.items.length })}
                     </span>
-                    <span className="block truncate text-xs text-default-400">
+                    <span className="block truncate text-xs text-default-500">
                       {names.join(isEn ? ", " : "、")}
                       {g.items.length > names.length &&
                         ` ${t("等 {count} 个", { count: g.items.length })}`}
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-default-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-default-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary" />
                 </button>
               );
             })}
@@ -674,7 +678,7 @@ export function AdminOverview() {
       )}
 
       {/* Unified Horizontal Metric Bar */}
-      <div className="phone-card phone-card-fill grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-divider/80 bg-divider/70 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:grid-cols-4">
+      <div className="phone-card phone-card-fill grid grid-cols-2 divide-x divide-y divide-divider overflow-hidden rounded-2xl border lg:grid-cols-4 lg:divide-y-0">
         <MetricCell
           foot={
             nodes.length === 0
@@ -817,7 +821,7 @@ export function AdminOverview() {
                   return (
                     <div
                       key={n.id}
-                      className="group flex cursor-pointer flex-col justify-between gap-2 rounded-lg border border-divider/80 bg-default-50/50 p-3 text-left transition-colors hover:border-default-400 hover:bg-default-50 dark:bg-default-100/20"
+                      className="group flex cursor-pointer flex-col justify-between gap-2 rounded-xl border border-[var(--lg-border-hairline)] bg-white/55 p-3.5 text-left shadow-[inset_0_1px_0_var(--lg-highlight)] transition-all duration-150 hover:border-[var(--lg-border-strong)] hover:bg-white/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]"
                       role="button"
                       tabIndex={0}
                       onClick={() => navigate("/node")}
@@ -970,12 +974,12 @@ export function AdminOverview() {
           >
             <div className="mb-3.5 grid grid-cols-2 gap-2.5">
               <div
-                className="rounded-lg bg-default-50 px-3 py-2 dark:bg-default-100/30"
+                className="rounded-xl border border-[var(--lg-border-hairline)] bg-white/55 px-3.5 py-2.5 shadow-[inset_0_1px_0_var(--lg-highlight)] dark:bg-white/[0.04]"
                 title={t(
                   "各服务器按各自计费重置日（面板时区）统计的当前周期总流量",
                 )}
               >
-                <div className="text-[11px] text-default-400">
+                <div className="text-[11px] text-default-500">
                   {nodes.some((n) => Number(n.trafficResetDay ?? 0) > 1)
                     ? t("服务器本周期总流量")
                     : t("服务器本月总流量")}
@@ -984,8 +988,8 @@ export function AdminOverview() {
                   {formatTraffic(serverMonthBytes)}
                 </div>
               </div>
-              <div className="rounded-lg bg-default-50 px-3 py-2 dark:bg-default-100/30">
-                <div className="text-[11px] text-default-400">
+              <div className="rounded-xl border border-[var(--lg-border-hairline)] bg-white/55 px-3.5 py-2.5 shadow-[inset_0_1px_0_var(--lg-highlight)] dark:bg-white/[0.04]">
+                <div className="text-[11px] text-default-500">
                   {t("节点累计流量")}
                 </div>
                 <div className="mt-0.5 text-base font-semibold tabular-nums text-foreground">
@@ -1034,9 +1038,9 @@ export function AdminOverview() {
                           {formatTraffic(total)}
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-default-100">
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-default-200/60 dark:bg-white/10">
                         <div
-                          className="h-full rounded-full bg-foreground/80"
+                          className="h-full rounded-full bg-primary/85"
                           style={{
                             width: `${Math.max(4, (total / topMax) * 100)}%`,
                           }}

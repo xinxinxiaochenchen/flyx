@@ -72,10 +72,10 @@ export function ActionSheet({
             {ordered.map((a) => (
               <button
                 key={a.key}
-                className={`h-9 min-w-0 truncate rounded-lg border border-divider px-2.5 text-sm font-medium transition-all duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${
+                className={`h-9.5 min-w-0 truncate rounded-xl border border-[var(--lg-border)] bg-white/60 px-3 text-sm font-medium shadow-[inset_0_1px_0_var(--lg-highlight)] backdrop-blur-sm transition-all duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 dark:bg-white/[0.06] ${
                   a.color === "danger"
-                    ? "text-danger hover:border-danger/40 hover:bg-danger-50 dark:hover:bg-danger-900/20"
-                    : "text-foreground hover:border-default-400 hover:bg-default-100/70 dark:hover:bg-default-100/50"
+                    ? "text-danger hover:border-danger/40 hover:bg-danger/10 dark:hover:bg-danger/15"
+                    : "text-foreground hover:border-[var(--lg-border-strong)] hover:bg-white/90 dark:hover:bg-white/[0.12]"
                 }`}
                 disabled={a.disabled}
                 title={a.label}

@@ -88,11 +88,13 @@ export default function H5Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h5-shell flex flex-col min-h-screen bg-mesh-gradient">
-      {/* 顶部导航栏：与灰色页面同色，像 iOS 的大标题页 */}
+      {/* 顶部导航栏：通透留白 + 精致液态徽章 */}
       <header className="h-14 safe-top flex-shrink-0 flex items-center justify-between px-4 relative z-10">
-        <div className="flex items-center gap-2">
-          <BrandLogo size={20} />
-          <h1 className="text-sm font-bold text-foreground">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-white/70 dark:bg-white/10 dark:ring-white/15">
+            <BrandLogo size={18} />
+          </span>
+          <h1 className="text-[15px] font-semibold tracking-tight text-foreground">
             {siteConfig.name}
           </h1>
         </div>
@@ -110,10 +112,10 @@ export default function H5Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* 给悬浮 Tabbar 腾出空间 */}
-      <div aria-hidden className="h-[calc(5rem+var(--safe-area-bottom))]" />
+      <div aria-hidden className="h-[calc(5.25rem+var(--safe-area-bottom))]" />
 
-      {/* 底部悬浮 Tabbar：圆角胶囊，选中项带底色。纯色不加模糊，滚动更流畅 */}
-      <nav className="fixed inset-x-3 bottom-[calc(0.5rem+var(--safe-area-bottom))] z-30 flex h-[3.75rem] items-center gap-0.5 rounded-[1.75rem] border border-divider bg-content1 p-1 shadow-[0_6px_24px_rgba(0,0,0,0.08)] dark:bg-default-50 dark:shadow-none">
+      {/* 底部 iOS 26 液态玻璃悬浮胶囊 Tabbar */}
+      <nav className="liquid-glass-tabbar fixed inset-x-3 bottom-[calc(0.625rem+var(--safe-area-bottom))] z-30 flex h-[3.875rem] items-center gap-1 rounded-[1.95rem] p-1.5">
         {tabItems.map((item) => {
           const isActive =
             location.pathname === item.path ||
@@ -129,15 +131,15 @@ export default function H5Layout({ children }: { children: React.ReactNode }) {
           return (
             <button
               key={item.path}
-              className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center rounded-3xl transition-colors duration-200 active:scale-95 ${
+              className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
                 isActive
-                  ? "bg-default-100 text-foreground dark:bg-default-200"
+                  ? "bg-white/85 text-primary shadow-[0_2px_10px_-2px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/15 dark:text-primary dark:shadow-[0_3px_12px_-2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)]"
                   : "text-default-500 hover:text-foreground"
               }`}
               onClick={() => navigate(item.path)}
             >
               <div className="mb-0.5 flex-shrink-0">{item.icon}</div>
-              <span className="max-w-full truncate px-1 text-[11px] font-medium">
+              <span className="max-w-full truncate px-1 text-[10.5px] font-medium">
                 {t(item.label)}
               </span>
             </button>

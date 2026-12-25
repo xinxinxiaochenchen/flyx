@@ -129,7 +129,7 @@ function barColor(pct: number): string {
   if (pct >= 85) return "bg-danger";
   if (pct >= 65) return "bg-warning";
 
-  return "bg-foreground/75";
+  return "bg-primary/85";
 }
 
 function renderLatency(
@@ -235,10 +235,10 @@ const NodeCardBody = memo(function NodeCardBody({
   return (
     <div
       aria-pressed={selectMode ? selected : undefined}
-      className={`phone-card phone-card-fill group flex h-full cursor-pointer flex-col justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+      className={`phone-card phone-card-fill liquid-glass-interactive group flex h-full cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-4 text-left hover:-translate-y-[1px] ${
         selected
-          ? "border-foreground bg-default-100"
-          : "border-divider bg-content1 hover:border-default-400"
+          ? "!border-primary/60 ring-2 ring-primary/15"
+          : "border-[var(--lg-border)]"
       }`}
       role="button"
       tabIndex={0}
@@ -353,7 +353,7 @@ const NodeCardBody = memo(function NodeCardBody({
                       {pct !== undefined ? `${pct}%` : "—"}
                     </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-default-100">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-default-200/60 dark:bg-white/10">
                     <div
                       className={`h-full rounded-full transition-all ${
                         pct !== undefined ? barColor(pct) : "bg-transparent"
@@ -384,7 +384,7 @@ const NodeCardBody = memo(function NodeCardBody({
               </span>
             </div>
             {quota && (
-              <div className="h-1.5 overflow-hidden rounded-full bg-default-100">
+              <div className="h-1.5 overflow-hidden rounded-full bg-default-200/60 dark:bg-white/10">
                 <div
                   className={`h-full rounded-full ${barColor(quota.pct)}`}
                   style={{ width: `${Math.min(100, quota.pct)}%` }}
@@ -483,9 +483,9 @@ export function NodeTable({
   const { t } = useI18n();
 
   return (
-    <div className="phone-card phone-card-fill desktop-scrollbar overflow-x-auto rounded-xl border border-divider bg-content1">
+    <div className="phone-card phone-card-fill desktop-scrollbar overflow-x-auto rounded-2xl border">
       <table className="w-full min-w-[780px] text-left text-xs">
-        <thead className="border-b border-divider bg-default-50/70 text-default-500">
+        <thead className="border-b border-divider bg-white/40 text-default-500 dark:bg-white/[0.03]">
           <tr>
             {selectMode && <th className="w-9 px-3 py-2.5" />}
             <th className="px-3 py-2.5 font-medium">{t("服务器")}</th>
@@ -541,7 +541,9 @@ export function NodeTable({
               <tr
                 key={node.id}
                 className={`cursor-pointer transition-colors ${
-                  selected ? "bg-default-100" : "hover:bg-default-50"
+                  selected
+                    ? "bg-primary/10"
+                    : "hover:bg-white/50 dark:hover:bg-white/[0.04]"
                 }`}
                 onClick={() =>
                   selectMode

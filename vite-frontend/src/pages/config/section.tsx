@@ -44,8 +44,7 @@ const Unsaved = () => {
 };
 
 /** A white rounded group on the phone's grey page (iOS-style inset list). */
-export const groupClass =
-  "overflow-hidden rounded-2xl bg-content1 dark:bg-default-50";
+export const groupClass = "liquid-glass overflow-hidden rounded-2xl";
 
 /** One group of settings: clean card container on desktop, iOS-style slide pane on phone. */
 export function ConfigSection({
@@ -154,17 +153,17 @@ export function ConfigCard({
 
   return (
     <div
-      className={`rounded-xl border border-divider/80 bg-content1 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+      className={`liquid-glass rounded-2xl p-5 ${
         fullWidth ? "lg:col-span-2" : ""
       }`}
     >
       {title && (
-        <div className="mb-4 border-b border-divider/70 pb-3">
-          <h3 className="text-sm font-semibold tracking-tight text-foreground">
+        <div className="mb-4 border-b border-divider pb-3">
+          <h3 className="text-[14.5px] font-semibold tracking-tight text-foreground">
             {title}
           </h3>
           {description && (
-            <p className="mt-0.5 truncate text-xs text-default-400">
+            <p className="mt-0.5 truncate text-xs text-default-500">
               {description}
             </p>
           )}
@@ -199,7 +198,7 @@ export function ConfigTopNav({
   return (
     <nav
       aria-label={t("设置分组")}
-      className="mb-5 flex flex-wrap items-center gap-1 rounded-xl border border-divider/70 bg-default-100/60 p-1 dark:bg-default-100/30"
+      className="liquid-glass-pill mb-5 flex flex-wrap items-center gap-1 rounded-2xl p-1"
     >
       {items.map((item) => {
         const isActive = item.id === active;
@@ -208,15 +207,15 @@ export function ConfigTopNav({
           <button
             key={item.id}
             aria-current={isActive ? "page" : undefined}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs transition-all [&_svg]:h-3.5 [&_svg]:w-3.5 ${
+            className={`inline-flex h-8.5 items-center gap-1.5 rounded-xl px-3 text-xs transition-all [&_svg]:h-3.5 [&_svg]:w-3.5 ${
               isActive
-                ? "bg-content1 font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.06)] ring-1 ring-divider/80 dark:bg-default-200/90"
-                : "text-default-500 hover:bg-content1/50 hover:text-foreground"
+                ? "bg-white/90 font-medium text-foreground shadow-[0_2px_8px_-2px_rgba(15,23,42,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                : "text-default-500 hover:bg-white/50 hover:text-foreground dark:hover:bg-white/[0.06]"
             }`}
             type="button"
             onClick={() => onOpen(item.id)}
           >
-            <span className={isActive ? "text-foreground" : "text-default-400"}>
+            <span className={isActive ? "text-primary" : "text-default-400"}>
               {item.icon}
             </span>
             <span className="whitespace-nowrap">{item.title}</span>
@@ -296,7 +295,7 @@ export function ConfigSearchBox({
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-default-400" />
       <input
         aria-label={t("搜索设置")}
-        className="h-10 w-full rounded-xl border border-divider/80 bg-content1 pl-9 pr-9 text-[15px] shadow-[0_1px_2px_rgba(15,23,42,0.02)] outline-none placeholder:text-default-400 focus:border-default-400 dark:bg-default-50 sm:h-8 sm:rounded-lg sm:text-xs [&::-webkit-search-cancel-button]:appearance-none"
+        className="liquid-glass-input h-10 w-full rounded-xl border pl-9 pr-9 text-[15px] outline-none placeholder:text-default-400 sm:h-9 sm:rounded-xl sm:text-xs [&::-webkit-search-cancel-button]:appearance-none"
         enterKeyHint="search"
         placeholder={t("搜索设置")}
         type="search"

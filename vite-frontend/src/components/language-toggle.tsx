@@ -28,7 +28,7 @@ export function LanguageToggle({
     return (
       <div
         className={cn(
-          "inline-flex gap-1 rounded-lg bg-default-100 p-1",
+          "liquid-glass-pill inline-flex gap-1 rounded-xl p-1",
           className,
         )}
         role="group"
@@ -40,9 +40,9 @@ export function LanguageToggle({
             <button
               key={opt.value}
               aria-pressed={active}
-              className={`rounded-md px-3 py-1.5 text-sm transition-all duration-150 active:scale-[0.98] ${
+              className={`rounded-lg px-3.5 py-1.5 text-sm transition-all duration-150 active:scale-[0.98] ${
                 active
-                  ? "bg-background font-medium text-foreground shadow-xs"
+                  ? "bg-white/90 font-medium text-foreground shadow-[0_2px_8px_-2px_rgba(15,23,42,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                   : "text-default-500 hover:text-foreground"
               }`}
               type="button"
@@ -61,7 +61,7 @@ export function LanguageToggle({
       <button
         aria-label={isEn ? "切换到中文" : "Switch to English"}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-full border border-divider bg-content1/85 px-3 text-xs font-medium text-default-600 shadow-xs backdrop-blur-md transition-[color,background-color,transform] duration-150 hover:bg-default-100 hover:text-foreground active:scale-95 dark:bg-default-50/85",
+          "liquid-glass inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-default-700 transition-all duration-150 hover:border-[var(--lg-border-strong)] hover:text-foreground active:scale-95",
           className,
         )}
         title={isEn ? "切换到中文" : "Switch to English"}
@@ -78,7 +78,7 @@ export function LanguageToggle({
     <button
       aria-label={isEn ? "切换到中文" : "Switch to English"}
       className={cn(
-        "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-[11px] font-semibold tracking-tight text-default-400 transition-[color,background-color,transform] duration-150 hover:bg-default-200/60 hover:text-foreground active:scale-90 dark:hover:bg-default-100",
+        "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold tracking-tight text-default-400 transition-[color,background-color,transform] duration-150 hover:bg-white/60 hover:text-foreground active:scale-90 dark:hover:bg-white/10",
         className,
       )}
       title={isEn ? "切换到中文" : "Switch to English"}
