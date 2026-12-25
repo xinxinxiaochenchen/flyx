@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
+	"encoding/base64"
 	"fmt"
 	"net"
 	"net/http"
@@ -50,6 +50,7 @@ func (s *enrollmentStore) expire(now int64) {
 var (
 	enrollHost = regexp.MustCompile(`^(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]{1,5})?$`)
 
+	enrollCode  = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 	enrollProof = regexp.MustCompile(`^[a-f0-9]{64}$`)
 )
 
@@ -141,7 +142,7 @@ func (h *Handler) enrollmentAdmin(w http.ResponseWriter, r *http.Request) {
 		}
 		var token [32]byte
 		rand.Read(token[:])
-		code := hex.EncodeToString(token[:])
+		code := base64.RawURLEncoding.EncodeToString(token[:])
 		g := &enrollmentGrant{
 			ID: randomToken(8), Name: name, Expires: now.Add(time.Hour).UnixMilli(),
 			adminID: uid, issuedAt: now.UnixMilli(),
@@ -150,7 +151,8 @@ func (h *Handler) enrollmentAdmin(w http.ResponseWriter, r *http.Request) {
 			s.grants = make(map[[32]byte]*enrollmentGrant)
 		}
 		s.grants[sha256.Sum256([]byte(code))] = g
-		cmd := fmt.Sprintf(`(set -eu; f=$(mktemp); trap 'rm -f "$f"' EXIT; wget -T 30 -O "$f" 'https://%s/api/v1/node/enroll/install.sh'; printf '%%s\n' %s | sh "$f")`, addr, code)
+		// Pass the code only to sh, outside the URL and the process argument list.
+		cmd := fmt.Sprintf(`wget -qO- 'https://%s/api/v1/node/enroll/install.sh' | FLYX_CODE=%s sh`, addr, code)
 		response.WriteJSON(w, response.OK(map[string]any{"id": g.ID, "command": cmd, "expires": g.Expires}))
 	}
 }
@@ -187,7 +189,7 @@ func (h *Handler) enrollmentRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := body.Get("code")
-	if !enrollProof.MatchString(code) {
+	if !enrollCode.MatchString(code) {
 		http.Error(w, "接入码无效", 403)
 		return
 	}

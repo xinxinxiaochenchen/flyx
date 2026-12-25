@@ -1,11 +1,15 @@
 #!/bin/sh
-# The single-server code is received via stdin, never in a URL.
+# Never begin installation if the script download stops partway through.
+main() {
 set -eu
+code=${FLYX_CODE:-}
+unset FLYX_CODE
 umask 077
 die() { echo "$*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die '请以 root 执行'
 [ "$(uname -s)" = Linux ] || die '仅支持 Linux'
-IFS= read -r code || die '请复制完整的接入命令'
+[ "${#code}" = 43 ] || die '请复制完整的接入命令'
+case "$code" in *[!a-zA-Z0-9_-]*) die '接入码无效';; esac
 host='__HOST__'
 dir=/etc/flyx-agent
 case "$(uname -m)" in
@@ -102,3 +106,5 @@ RC
   rc-service flyx-agent start
 fi
 echo '服务器已注册，Agent 已启动。请在面板查看在线状态。'
+}
+main

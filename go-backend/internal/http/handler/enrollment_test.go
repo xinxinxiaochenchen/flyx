@@ -41,11 +41,11 @@ func TestEnrollment(t *testing.T) {
 		}
 		data := r.Data.(map[string]interface{})
 		cmd := data["command"].(string)
-		code := regexp.MustCompile("[0-9a-f]{64}").FindString(cmd)
-		if code == "" || !strings.Contains(cmd, "wget ") || strings.Contains(cmd, "curl") || strings.Contains(cmd, name) || strings.Contains(cmd, admin) || !strings.Contains(cmd, "https://panel.example.org"+base+"install.sh") {
+		match := regexp.MustCompile(`^wget -qO- 'https://panel[.]example[.]org/api/v1/node/enroll/install[.]sh' [|] FLYX_CODE=([A-Za-z0-9_-]{43}) sh$`).FindStringSubmatch(cmd)
+		if len(match) != 2 || strings.Contains(cmd, name) || strings.Contains(cmd, admin) {
 			t.Fatal("unexpected command")
 		}
-		return code, data["id"].(string)
+		return match[1], data["id"].(string)
 	}
 	reg := func(code, proof, ips string) *httptest.ResponseRecorder {
 		form := url.Values{"code": {code}, "proof": {proof}, "name": {"test-vps"}, "addresses": {ips}}
@@ -58,7 +58,7 @@ func TestEnrollment(t *testing.T) {
 	}
 	code, id := issue()
 	proof := randomToken(32)
-	if reg(randomToken(32), proof, "1.1.1.1").Code != 403 || reg(code, proof, "127.0.0.1 10.0.0.1 ::1").Code != 400 {
+	if reg(strings.Repeat("x", 43), proof, "1.1.1.1").Code != 403 || reg(code, proof, "127.0.0.1 10.0.0.1 ::1").Code != 400 {
 		t.Fatal("invalid admission")
 	}
 	first := reg(code, proof, "2606:4700:4700::1111")
