@@ -1,7 +1,7 @@
 import type { InstallRequest } from "@/pages/inbound/kernel-panel";
 
 import { Terminal } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { getStoredValue, setStoredValue } from "@/utils/identity-storage";
@@ -36,6 +36,11 @@ function readTab(): NodeTab {
 /** Servers and the kernels installed on them. */
 export default function NodeHubPage() {
   const { t } = useI18n();
+  const [registered, setRegistered] = useState(0);
+  const onRegistered = useCallback(
+    () => setRegistered((count) => count + 1),
+    [],
+  );
   const [enrolling, setEnrolling] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -86,7 +91,11 @@ export default function NodeHubPage() {
         }
         title={t("服务器")}
       />
-      <EnrollmentModal open={enrolling} onChange={setEnrolling} />
+      <EnrollmentModal
+        open={enrolling}
+        onChange={setEnrolling}
+        onRegistered={onRegistered}
+      />
       <PageTabs
         tabs={[
           { key: "nodes", label: t("服务器") },
@@ -113,6 +122,7 @@ export default function NodeHubPage() {
             <NodePage
               embedded
               active={monitorNode === null}
+              registered={registered}
               onOpenMonitor={setMonitorNode}
             />
           </div>

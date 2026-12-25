@@ -10,11 +10,12 @@ import (
 	"net/http"
 	"os"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"go-backend/internal/auth"
 	"go-backend/internal/http/middleware"
@@ -30,11 +31,12 @@ type enrollmentStore struct {
 
 type enrollmentGrant struct {
 	ID                string `json:"id"`
-	Limit             int    `json:"limit"`
-	Used              int    `json:"used"`
+	Name              string `json:"name"`
+	Used              bool   `json:"used"`
 	Expires           int64  `json:"expires"`
 	adminID, issuedAt int64
-	receipts          map[[32]byte]string
+	proof             [32]byte
+	secret            string
 }
 
 func (s *enrollmentStore) expire(now int64) {
@@ -46,8 +48,8 @@ func (s *enrollmentStore) expire(now int64) {
 }
 
 var (
-	enrollHost  = regexp.MustCompile(`^(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]{1,5})?$`)
-	enrollLabel = regexp.MustCompile(`[^a-zA-Z0-9_.-]+`)
+	enrollHost = regexp.MustCompile(`^(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]{1,5})?$`)
+
 	enrollProof = regexp.MustCompile(`^[a-f0-9]{64}$`)
 )
 
@@ -95,9 +97,8 @@ func (h *Handler) enrollmentAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Limit   int    `json:"limit"`
-		Minutes int    `json:"minutes"`
-		ID      string `json:"id"`
+		Name string `json:"name"`
+		ID   string `json:"id"`
 	}
 	if r.URL.Path != "/api/v1/node/enroll/list" && decodeJSON(http.MaxBytesReader(w, r.Body, 2048), &req) != nil {
 		response.WriteJSON(w, response.ErrDefault("参数无效"))
@@ -114,7 +115,7 @@ func (h *Handler) enrollmentAdmin(w http.ResponseWriter, r *http.Request) {
 		for _, g := range s.grants {
 			out = append(out, g)
 		}
-		sort.Slice(out, func(i, j int) bool { return out[i].issuedAt > out[j].issuedAt })
+
 		response.WriteJSON(w, response.OK(out))
 	case "/api/v1/node/enroll/revoke":
 		for k, g := range s.grants {
@@ -124,12 +125,13 @@ func (h *Handler) enrollmentAdmin(w http.ResponseWriter, r *http.Request) {
 		}
 		response.WriteJSON(w, response.OKEmpty())
 	case "/api/v1/node/enroll/issue":
-		if req.Limit < 1 || req.Limit > 100 || req.Minutes < 1 || req.Minutes > 1440 {
-			response.WriteJSON(w, response.ErrDefault("限额为 1–100 台，有效期为 1–1440 分钟"))
+		name := strings.TrimSpace(req.Name)
+		if name == "" || utf8.RuneCountInString(name) > 100 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+			response.WriteJSON(w, response.ErrDefault("请输入 1–100 个字符的服务器名称"))
 			return
 		}
-		if len(s.grants) >= 20 {
-			response.WriteJSON(w, response.ErrDefault("请先停用不再需要的命令"))
+		if len(s.grants) >= 100 {
+			response.WriteJSON(w, response.ErrDefault("接入命令过多，请稍后再试"))
 			return
 		}
 		addr := h.enrollAddress()
@@ -140,12 +142,15 @@ func (h *Handler) enrollmentAdmin(w http.ResponseWriter, r *http.Request) {
 		var token [32]byte
 		rand.Read(token[:])
 		code := hex.EncodeToString(token[:])
-		g := &enrollmentGrant{ID: randomToken(8), Limit: req.Limit, Expires: now.Add(time.Duration(req.Minutes) * time.Minute).UnixMilli(), adminID: uid, issuedAt: now.UnixMilli(), receipts: make(map[[32]byte]string)}
+		g := &enrollmentGrant{
+			ID: randomToken(8), Name: name, Expires: now.Add(time.Hour).UnixMilli(),
+			adminID: uid, issuedAt: now.UnixMilli(),
+		}
 		if s.grants == nil {
 			s.grants = make(map[[32]byte]*enrollmentGrant)
 		}
 		s.grants[sha256.Sum256([]byte(code))] = g
-		cmd := fmt.Sprintf(`(set -eu; f=$(mktemp); trap 'rm -f "$f"' EXIT; curl -gfsS 'https://%s/api/v1/node/enroll/install.sh' -o "$f"; printf '%%s\n' %s | sh "$f")`, addr, code)
+		cmd := fmt.Sprintf(`(set -eu; f=$(mktemp); trap 'rm -f "$f"' EXIT; wget -T 30 -O "$f" 'https://%s/api/v1/node/enroll/install.sh'; printf '%%s\n' %s | sh "$f")`, addr, code)
 		response.WriteJSON(w, response.OK(map[string]any{"id": g.ID, "command": cmd, "expires": g.Expires}))
 	}
 }
@@ -174,11 +179,6 @@ func (h *Handler) enrollmentRegister(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "POST required", 405)
 		return
 	}
-	code, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Join ")
-	if !ok || !enrollProof.MatchString(code) {
-		http.Error(w, "接入码无效", 403)
-		return
-	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	err := r.ParseForm()
 	body := r.PostForm
@@ -186,10 +186,15 @@ func (h *Handler) enrollmentRegister(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "机器凭证格式错误", 400)
 		return
 	}
+	code := body.Get("code")
+	if !enrollProof.MatchString(code) {
+		http.Error(w, "接入码无效", 403)
+		return
+	}
 	key := sha256.Sum256([]byte(code))
 	proof := sha256.Sum256([]byte(body.Get("proof")))
 	s := &h.enrollment
-	// Serialize creation with revocation, quota use and retries on the same machine.
+	// Serialize creation with revocation, single use and retries on the same machine.
 	s.Lock()
 	defer s.Unlock()
 	now := time.Now().UnixMilli()
@@ -209,16 +214,17 @@ func (h *Handler) enrollmentRegister(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "命令已失效", 403)
 		return
 	}
-	if secret, exists := g.receipts[proof]; exists {
-		if valid, err := h.repo.NodeExistsBySecret(secret); err != nil || !valid {
+	if g.Used {
+		// Only a retry with the original machine's receipt can retrieve the secret.
+		if g.proof != proof {
+			http.Error(w, "此命令已用于其他服务器", 409)
+			return
+		}
+		if valid, err := h.repo.NodeExistsBySecret(g.secret); err != nil || !valid {
 			http.Error(w, "原节点已失效", 409)
 			return
 		}
-		fmt.Fprint(w, secret)
-		return
-	}
-	if g.Used >= g.Limit {
-		http.Error(w, "接入名额已用完", 409)
+		fmt.Fprint(w, g.secret)
 		return
 	}
 	v4, v6 := enrollmentIPs(body.Get("addresses"))
@@ -227,17 +233,14 @@ func (h *Handler) enrollmentRegister(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "未识别到公网地址，请设置 FLYX_IP 后重试", 400)
 		return
 	}
-	label := strings.Trim(enrollLabel.ReplaceAllString(body.Get("name"), "-"), ".-")
-	name := defaultString(label[:min(len(label), 36)], "server") + "-" + randomToken(4)
 	secret := randomToken(16)
-	err = h.repo.CreateNode(name, secret, primary, nullableText(v4), nullableText(v6), "10000-65535", nil, nil, nil, nil, nil,
+	err = h.repo.CreateNode(g.Name, secret, primary, nullableText(v4), nullableText(v6), "10000-65535", nil, nil, nil, nil, nil,
 		0, 0, 0, now, 0, "[::]", "[::]", h.repo.NextIndex("node"), 0, nil, nil, nil, nil, "agent", nil)
 	if err != nil {
 		http.Error(w, "创建服务器失败", 500)
 		return
 	}
-	g.receipts[proof] = secret
-	g.Used++
+	g.proof, g.secret, g.Used = proof, secret, true
 	h.nudgeNodeRegions()
 	fmt.Fprint(w, secret)
 }

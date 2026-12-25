@@ -160,6 +160,7 @@ export default function NodePage({
   embedded = false,
   active = true,
   addRequest = 0,
+  registered = 0,
   onOpenMonitor,
 }: {
   embedded?: boolean;
@@ -167,6 +168,7 @@ export default function NodePage({
   active?: boolean;
   /** Bumped by the 节点 page header's 新建节点 when embedded. */
   addRequest?: number;
+  registered?: number;
   /** Opens a node's history charts and service monitors. */
   onOpenMonitor?: (nodeId: number) => void;
 }) {
@@ -597,6 +599,13 @@ export default function NodePage({
   useEffect(() => {
     setSelectedIds(new Set());
   }, [activeTab]);
+
+  useEffect(() => {
+    if (registered > 0) {
+      setActiveTab("local");
+      void loadNodes({ silent: true });
+    }
+  }, [registered, setActiveTab, loadNodes]);
 
   // Metrics arrive over WebSocket, but cached latency is only in node/list.
   useVisiblePolling(

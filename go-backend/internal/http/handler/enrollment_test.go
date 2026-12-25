@@ -23,12 +23,15 @@ func TestEnrollment(t *testing.T) {
 	if err = repo.UpsertConfig("ip", "https://panel.example.org/api/v1", 0); err != nil {
 		t.Fatal(err)
 	}
-	options := map[string]int{"minutes": 60, "limit": 2}
+	const name = "香港 一号 · VPS"
+	options := map[string]string{"name": name}
 	if postJSON(t, router, "", base+"issue", options).Code == 0 {
 		t.Fatal("anonymous issue")
 	}
-	if postJSON(t, router, admin, base+"issue", map[string]int{"minutes": 1, "limit": 101}).Code == 0 {
-		t.Fatal("limit")
+	for _, bad := range []string{"", "   ", "host\nname", strings.Repeat("长", 101)} {
+		if postJSON(t, router, admin, base+"issue", map[string]string{"name": bad}).Code == 0 {
+			t.Fatal("invalid name accepted")
+		}
 	}
 	issue := func() (string, string) {
 		t.Helper()
@@ -39,16 +42,16 @@ func TestEnrollment(t *testing.T) {
 		data := r.Data.(map[string]interface{})
 		cmd := data["command"].(string)
 		code := regexp.MustCompile("[0-9a-f]{64}").FindString(cmd)
-		if code == "" || strings.Contains(cmd, admin) || !strings.Contains(cmd, "https://panel.example.org"+base+"install.sh") {
+		if code == "" || !strings.Contains(cmd, "wget ") || strings.Contains(cmd, "curl") || strings.Contains(cmd, name) || strings.Contains(cmd, admin) || !strings.Contains(cmd, "https://panel.example.org"+base+"install.sh") {
 			t.Fatal("unexpected command")
 		}
 		return code, data["id"].(string)
 	}
 	reg := func(code, proof, ips string) *httptest.ResponseRecorder {
-		form := url.Values{"proof": {proof}, "name": {"test-vps"}, "addresses": {ips}}
+		form := url.Values{"code": {code}, "proof": {proof}, "name": {"test-vps"}, "addresses": {ips}}
 		r := httptest.NewRequest("POST", base+"register", strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r.Header.Set("Authorization", "Join "+code)
+
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, r)
 		return w
@@ -66,9 +69,14 @@ func TestEnrollment(t *testing.T) {
 		t.Fatal("retry changed identity")
 	}
 	node, err := repo.GetNodeBySecret(first.Body.String())
-	if err != nil || node == nil || node.ServerIP != "2606:4700:4700::1111" || node.ServerIPV4.Valid {
+	if err != nil || node == nil || node.Name != name || node.ServerIP != "2606:4700:4700::1111" || node.ServerIPV4.Valid {
 		t.Fatal("IPv6 only")
 	}
+	if reg(code, randomToken(32), "1.1.1.1").Code != 409 {
+		t.Fatal("second server accepted")
+	}
+	postJSON(t, router, admin, base+"revoke", map[string]string{"id": id})
+	code, id = issue()
 	var wg sync.WaitGroup
 	results := make(chan int, 10)
 	for range 10 {
@@ -86,11 +94,11 @@ func TestEnrollment(t *testing.T) {
 		}
 	}
 	if successes != 1 {
-		t.Fatal("quota race", successes)
+		t.Fatal("single use race", successes)
 	}
 	list := postJSON(t, router, admin, base+"list", nil).Data.([]interface{})
 	item := list[0].(map[string]interface{})
-	if len(item) != 4 || item["used"] != float64(2) {
+	if len(item) != 4 || item["used"] != true || item["name"] != name {
 		t.Fatal("list output")
 	}
 	postJSON(t, router, admin, base+"revoke", map[string]string{"id": id})
@@ -105,7 +113,7 @@ func TestEnrollment(t *testing.T) {
 	t.Setenv("FLYX_ENROLL_LOCAL", "1")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, base+"install.sh", nil))
-	if !strings.Contains(w.Body.String(), "https://panel.example.org/downloads/3.12.2/agent-") || strings.Contains(w.Body.String(), code) {
+	if strings.Contains(w.Body.String(), "curl") || !strings.Contains(w.Body.String(), "--post-file") || !strings.Contains(w.Body.String(), "https://panel.example.org/downloads/3.12.2/agent-") || strings.Contains(w.Body.String(), code) {
 		t.Fatal("local agent script")
 	}
 }

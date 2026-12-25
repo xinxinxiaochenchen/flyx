@@ -191,14 +191,14 @@ export const deleteNode = (id: number, uninstall = false) =>
   Network.post<NodeDeleteResult>("/node/delete", { id, uninstall });
 export interface EnrollmentGrant {
   id: string;
-  limit: number;
-  used: number;
+  name: string;
+  used: boolean;
   expires: number;
 }
-export const issueEnrollment = (limit: number, minutes: number) =>
+export const issueEnrollment = (name: string) =>
   Network.post<{ id: string; command: string; expires: number }>(
     "/node/enroll/issue",
-    { limit, minutes },
+    { name },
   );
 export const listEnrollments = () =>
   Network.post<EnrollmentGrant[]>("/node/enroll/list");

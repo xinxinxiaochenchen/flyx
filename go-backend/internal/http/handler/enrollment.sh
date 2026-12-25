@@ -1,5 +1,5 @@
 #!/bin/sh
-# The one-time or batch code is received via stdin, never in a URL.
+# The single-server code is received via stdin, never in a URL.
 set -eu
 umask 077
 die() { echo "$*" >&2; exit 1; }
@@ -31,7 +31,7 @@ trap 'rm -rf .enrolling' EXIT
 [ ! -e config.json ] && [ ! -e flyx-agent ] || die '本机已安装 Agent，未重复注册'
 
 echo '正在下载并校验 FLYX Agent 3.12.2'
-curl -gfsSL --proto '=https' --retry 2 --connect-timeout 10 "__SOURCE__$arch" -o .enrolling/agent
+wget -T 30 -O .enrolling/agent "__SOURCE__$arch" || die '下载 Agent 失败'
 echo "$sum  .enrolling/agent" | sha256sum -c -
 chmod 755 .enrolling/agent
 
@@ -44,25 +44,24 @@ addresses=${FLYX_IP:-}
 if [ -z "$addresses" ]; then
   addresses=$(ip -o addr show scope global 2>/dev/null | awk '!/ tentative | deprecated / {split($4,a,"/"); print a[1]}' || true)
   if ! printf '%s\n' "$addresses" | grep -E '^[0-9]+\.' | grep -Ev '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)' >/dev/null; then
-    v4=$(curl -4fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)
+    v4=$(wget -qT 5 -O - https://api.ipify.org 2>/dev/null || true)
     addresses="$addresses
 $v4"
   fi
   if ! printf '%s\n' "$addresses" | grep -Eq '^[23][a-fA-F0-9]+:'; then
-    v6=$(curl -6fsS --max-time 5 https://api6.ipify.org 2>/dev/null || true)
+    v6=$(wget -qT 5 -O - https://api6.ipify.org 2>/dev/null || true)
     addresses="$addresses
 $v6"
   fi
 fi
 
-status=$(printf 'Authorization: Join %s\n' "$code" | curl -gsS -H @- \
-  --connect-timeout 10 --max-time 60 --data-urlencode proof@.enroll-proof \
-  --data-urlencode "name=$(hostname)" --data-urlencode "addresses=$addresses" \
-  -o .enrolling/reply -w '%{http_code}' "https://$host/api/v1/node/enroll/register") || die '接入失败，可使用相同命令重试'
-if [ "$status" != 200 ]; then
-  head -c 180 .enrolling/reply >&2
-  die "接入失败 (HTTP $status)"
-fi
+# Send only IP literals and hex credentials. Keep both credentials out of
+# process arguments and URLs, including on BusyBox wget.
+ips=$(printf '%s\n' "$addresses" | awk '{for(i=1;i<=NF;i++) if ($i ~ /^[0-9a-fA-F:.]+$/) printf "%s+", $i}')
+[ -n "$ips" ] || die '未检测到公网地址，请指定 FLYX_IP 后重试'
+printf 'code=%s&proof=%s&addresses=%s' "$code" "$(cat .enroll-proof)" "$ips" > .enrolling/request
+wget -T 30 -O .enrolling/reply --post-file=.enrolling/request \
+  "https://$host/api/v1/node/enroll/register" || die '接入失败，请检查命令是否已使用或过期，以及公网地址是否可用'
 secret=$(cat .enrolling/reply)
 case "$secret" in ''|*[!a-f0-9]*) die '节点凭据无效';; esac
 [ "${#secret}" = 32 ] || die '节点凭据长度错误'

@@ -1,7 +1,5 @@
-import type { EnrollmentGrant } from "@/api";
-
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, RefreshCw, Terminal } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CheckCircle2, Copy, Terminal } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { issueEnrollment, listEnrollments, revokeEnrollment } from "@/api";
@@ -16,92 +14,100 @@ import {
 } from "@/shadcn-bridge/heroui/modal";
 import { copyWithToast } from "@/utils/clipboard";
 
+interface PendingServer {
+  id: string;
+  command: string;
+  expires: number;
+}
+
 export function EnrollmentModal({
   open,
   onChange,
+  onRegistered,
 }: {
   open: boolean;
   onChange: (open: boolean) => void;
+  onRegistered: () => void;
 }) {
   const { t, locale } = useI18n();
-  const [limit, setLimit] = useState("10");
-  const [minutes, setMinutes] = useState(60);
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [grants, setGrants] = useState<EnrollmentGrant[]>([]);
-  const [current, setCurrent] = useState<{ id: string; command: string }>();
+  const [pending, setPending] = useState<PendingServer>();
   const [error, setError] = useState("");
-  const sequence = useRef(0);
-  const load = useCallback(async () => {
-    const request = ++sequence.current;
 
+  const check = useCallback(async () => {
+    if (!pending || !open || busy) return;
     try {
       const res = await listEnrollments();
 
-      if (request !== sequence.current) return;
       if (res.code !== 0 || !res.data) throw new Error(res.msg);
-      const items = res.data;
+      const grant = res.data.find((item) => item.id === pending.id);
 
-      setGrants(items);
-      setCurrent((prev) =>
-        items.some((g) => g.id === prev?.id) ? prev : undefined,
-      );
-      setError("");
+      if (!grant) {
+        setPending(undefined);
+        setError(t("命令已失效，请重新生成"));
+      } else if (grant.used) {
+        setPending(undefined);
+        setName("");
+        onChange(false);
+        onRegistered();
+        toast.success(t("已添加服务器 {name}", { name: grant.name }));
+      } else {
+        setError("");
+      }
     } catch {
-      if (request === sequence.current) setError(t("无法刷新接入记录"));
+      setError(t("暂时无法查询接入状态"));
     }
-  }, [t]);
+  }, [pending, open, busy, t, onChange, onRegistered]);
 
   useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
-  useVisiblePolling(load, 10000, open);
+    void check();
+  }, [check]);
+  useVisiblePolling(check, 4000, open && !!pending);
 
   const issue = async () => {
+    if (busy || !name.trim()) return;
     setBusy(true);
+    setError("");
     try {
-      const res = await issueEnrollment(Number(limit), minutes);
+      const res = await issueEnrollment(name.trim());
 
       if (res.code !== 0 || !res.data) {
-        toast.error(res.msg || t("生成失败"));
+        setError(res.msg || t("生成失败"));
 
         return;
       }
-      setCurrent(res.data);
-      await load();
+      setName(name.trim());
+      setPending(res.data);
+      await copyWithToast(res.data.command, t("已复制"));
     } catch {
-      toast.error(t("网络错误，请重试"));
+      setError(t("网络错误，请重试"));
     } finally {
       setBusy(false);
     }
   };
 
-  const revoke = async (id: string) => {
+  const cancel = async () => {
+    if (!pending || busy) return;
     setBusy(true);
     try {
-      const res = await revokeEnrollment(id);
+      const res = await revokeEnrollment(pending.id);
 
-      if (res.code !== 0) {
-        toast.error(res.msg || t("停用失败"));
-
-        return;
-      }
-      setCurrent((prev) => (prev?.id === id ? undefined : prev));
-      await load();
+      if (res.code !== 0) throw new Error(res.msg);
+      setPending(undefined);
+      setError("");
     } catch {
-      toast.error(t("网络错误，请重试"));
+      setError(t("停用失败"));
     } finally {
       setBusy(false);
     }
   };
-
-  const field =
-    "mt-1.5 h-10 w-full rounded-xl bg-default-100 px-3 text-base text-foreground";
 
   return (
     <Modal
       isOpen={open}
       scrollBehavior="inside"
-      size="lg"
+      size="md"
       onOpenChange={onChange}
     >
       <ModalContent>
@@ -110,129 +116,87 @@ export function EnrollmentModal({
           {t("一键接入")}
         </ModalHeader>
         <ModalBody className="gap-4 pb-6">
-          <p className="text-sm text-default-500">
-            {t(
-              "在多台 Linux 服务器上以 root 执行同一条命令，自动识别主机名和公网 IPv4 / IPv6。",
-            )}
-          </p>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <label>
-              {t("最多接入（台）")}
-              <input
-                className={field}
-                max={100}
-                min={1}
-                type="number"
-                value={limit}
-                onChange={(event) => setLimit(event.target.value)}
-              />
-            </label>
-            <label>
-              {t("接入有效期")}
-              <select
-                className={field}
-                value={minutes}
-                onChange={(event) => setMinutes(Number(event.target.value))}
-              >
-                {[15, 60, 360, 1440].map((m) => (
-                  <option key={m} value={m}>
-                    {m < 60
-                      ? t("{n} 分钟", { n: m })
-                      : t("{n} 小时", { n: m / 60 })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <Button
-            color="primary"
-            isDisabled={
-              busy || !Number.isInteger(+limit) || +limit < 1 || +limit > 100
-            }
-            onPress={issue}
-          >
-            {t("生成接入命令")}
-          </Button>
-          {current && (
-            <div className="space-y-2">
-              <pre className="max-h-44 select-all overflow-auto whitespace-pre-wrap break-all rounded-xl bg-zinc-950 p-4 font-mono text-xs leading-5 text-zinc-100">
-                {current.command}
-              </pre>
-              <Button
-                className="w-full"
-                startContent={<Copy className="size-4" />}
-                variant="bordered"
-                onPress={() => void copyWithToast(current.command, t("已复制"))}
-              >
-                {t("复制命令")}
-              </Button>
-              <p className="text-xs text-default-500">
-                {t(
-                  "命令包含接入码，请勿公开。刷新或生成新命令后无法再次查看。",
-                )}
-              </p>
-            </div>
-          )}
-          <div>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">{t("接入记录")}</h3>
-              <Button
-                isIconOnly
-                aria-label={t("刷新状态")}
-                isDisabled={busy}
-                size="sm"
-                variant="light"
-                onPress={load}
-              >
-                <RefreshCw className="size-4" />
-              </Button>
-            </div>
-            {error && <p className="text-sm text-danger">{error}</p>}
-            {!error && !grants.length && (
-              <p className="py-2 text-sm text-default-500">
-                {t("暂无有效命令")}
-              </p>
-            )}
-            {grants.map((g) => (
-              <div
-                key={g.id}
-                className="flex items-center justify-between gap-2 border-b border-divider py-2 text-sm"
-              >
-                <div>
-                  {current?.id === g.id && (
-                    <span className="mr-2 text-primary">{t("当前命令")}</span>
-                  )}
-                  {t("已接入 {used}/{limit} 台", {
-                    used: g.used,
-                    limit: g.limit,
-                  })}
-                  <div className="text-xs text-default-500">
-                    #{g.id.slice(-6)} ·{" "}
-                    {t("{time} 到期", {
-                      time: new Date(g.expires).toLocaleString(locale, {
-                        month: "numeric",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }),
-                    })}
-                  </div>
+          {pending ? (
+            <>
+              <div>
+                <div className="flex items-center gap-2 font-semibold">
+                  <CheckCircle2 className="size-4 shrink-0 text-success" />
+                  <span className="break-all">{name}</span>
                 </div>
+                <p className="mt-2 text-sm text-default-500">
+                  {t(
+                    "在目标服务器上以 root 执行以下 wget 命令，运行后自动添加。",
+                  )}
+                </p>
+              </div>
+              <pre className="select-all overflow-auto whitespace-pre-wrap break-all rounded-xl bg-zinc-950 p-4 font-mono text-xs leading-5 text-zinc-100">
+                {pending.command}
+              </pre>
+              <p className="text-xs text-default-500">
+                {t("仅限一台服务器使用，{time} 到期。请勿公开命令。", {
+                  time: new Date(pending.expires).toLocaleTimeString(locale, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                })}
+              </p>
+              <div className="flex gap-2">
+                <Button isDisabled={busy} variant="bordered" onPress={cancel}>
+                  {t("撤销并修改")}
+                </Button>
                 <Button
-                  color="danger"
-                  isDisabled={busy}
-                  size="sm"
-                  variant="light"
-                  onPress={() => revoke(g.id)}
+                  className="flex-1"
+                  color="primary"
+                  startContent={<Copy className="size-4" />}
+                  onPress={() =>
+                    void copyWithToast(pending.command, t("已复制"))
+                  }
                 >
-                  {t("停用")}
+                  {t("复制命令")}
                 </Button>
               </div>
-            ))}
-          </div>
-          <p className="text-xs text-default-500">
-            {t("停用、到期或面板重启后，命令失效，已接入的服务器不受影响。")}
-          </p>
+            </>
+          ) : (
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void issue();
+              }}
+            >
+              <label className="block text-sm font-medium">
+                {t("服务器名称")}
+                <input
+                  required
+                  autoComplete="off"
+                  className="mt-2 h-11 w-full rounded-xl bg-default-100 px-3 text-base text-foreground"
+                  disabled={busy}
+                  maxLength={100}
+                  placeholder={t("例如 香港 01")}
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+              <p className="text-sm text-default-500">
+                {t("输入名称即可，安装时自动识别公网 IPv4 和 IPv6。")}
+              </p>
+              <Button
+                className="w-full"
+                color="primary"
+                isDisabled={busy || !name.trim()}
+                startContent={<Copy className="size-4" />}
+                type="submit"
+              >
+                {t("生成并复制安装命令")}
+              </Button>
+            </form>
+          )}
+          {error && (
+            <p className="text-sm text-danger" role="alert">
+              {error}
+            </p>
+          )}
         </ModalBody>
       </ModalContent>
     </Modal>
